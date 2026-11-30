@@ -1,121 +1,118 @@
-<div align="center">
-  <img src="docs/public/frappe-docker.png" alt="Frappe Docker" width="80" />
-  <h1>Frappe Docker</h1>
-  <p>Docker images and orchestration for Frappe applications.</p>
-  <p>
-    <a href="https://github.com/frappe/frappe_docker/actions/workflows/core-build-stable.yml">
-      <img src="https://img.shields.io/github/actions/workflow/status/frappe/frappe_docker/core-build-stable.yml?branch=main&label=Build%20Stable" alt="Build Stable" />
-    </a>
-    <a href="https://github.com/frappe/frappe_docker/actions/workflows/core-build-develop.yml">
-      <img src="https://img.shields.io/github/actions/workflow/status/frappe/frappe_docker/core-build-develop.yml?branch=main&label=Build%20Develop" alt="Build Develop" />
-    </a>
-    <a href="https://frappe.github.io/frappe_docker/">
-      <img src="https://img.shields.io/badge/Docs-Open%20Site-0A7EA4" alt="Docs" />
-    </a>
-  </p>
-</div>
+# OrbitNext
 
-## What is this?
+Enterprise ERP platform built on **Frappe / ERPNext v16.55.0** with custom **OrbitNext** branding, dark theme, production Docker orchestration, and a modular `src/orbitnext/` architecture ready for enterprise extensions (such as OCR and AI workflows).
 
-This repository is the official container setup for Frappe applications.
-
-It provides Docker images, Compose configurations, and documentation for running Frappe applications, including ERPNext, CRM, Helpdesk, and other Frappe apps, in containers.
-
-Use it if you want to:
-
-- run ERPNext, CRM, Helpdesk, or other Frappe apps with Docker
-- start from a quick demo setup
-- use production-ready Docker images and Compose setups
-- build custom app images
-- deploy and operate Frappe in production
+---
 
 ## Repository Structure
 
-```bash
-frappe_docker/
-├── docs/                 # Complete documentation
-├── overrides/            # Docker Compose configurations for different scenarios
-├── compose.yaml          # Base Compose File for production setups
-├── pwd.yml               # Single Compose File for quick disposable demo
-├── images/               # Dockerfiles for building Frappe images
-├── development/          # Development environment configurations
-├── devcontainer-example/ # VS Code devcontainer setup
-└── resources/            # Helper scripts and configuration templates
+```text
+orbitnext/
+├── src/orbitnext/          # Unified OrbitNext Frappe app (branding, common, future features)
+│   ├── hooks.py            # Central Frappe hooks
+│   ├── modules.txt         # Registered Frappe modules
+│   ├── branding/           # Dark theme, logo, and site-branding hooks
+│   ├── common/             # Shared utilities
+│   └── public/             # Static CSS, JS, and SVG/PNG brand assets
+├── docker/                 # Production Dockerfile, Compose files (base, local, prod), Nginx
+├── scripts/                # Operational scripts (local-up, deploy, backup, restore, check_headers)
+├── docs/                   # OrbitNext architecture, local dev, production & feature guides
+├── .github/workflows/      # CI (headers, ruff lint, compose validation) & CD (AWS deploy)
+├── ocr_research.md         # Evaluation of free open-source & cloud OCR providers
+├── pyproject.toml          # Root Python package & Ruff configuration
+├── .env.example            # Environment variable template (copy to .env)
+└── Makefile                # Developer & operations shortcuts
 ```
 
-> This section describes the structure of **this repository**, not the Frappe framework itself.
-
-### Key Components
-
-- `docs/` - Canonical documentation for all deployment and operational workflows
-- `overrides/` - Opinionated Compose overrides for common deployment patterns
-- `compose.yaml` - Base compose file for production setups (production)
-- `pwd.yml` - Disposable demo environment (non-production)
-
-## Documentation
-
-The full `frappe_docker` documentation is available in [`docs/`](docs/) and published at [frappe.github.io/frappe_docker](https://frappe.github.io/frappe_docker/).
-
-Documentation is gradually being organized into [Tutorials](docs/10-tutorials/index.md), [How-to Guides](docs/11-how-to/index.md), [Reference](docs/12-reference/index.md), and [Explanation](docs/13-explanation/index.md). The category indexes explain each category's purpose. To help, see the [documentation contribution guide](docs/11-how-to/01-contribute-documentation.md).
-
-### Recommended entry points:
-
-- **New here:** [Getting Started Guide](docs/getting-started.md)
-- **Choosing a setup:** [Deployment methods](docs/01-getting-started/01-choosing-a-deployment-method.md)
-- **ARM64 notes:** [ARM64](docs/01-getting-started/03-arm64.md)
-- **Container setup overview:** [Container Setup Overview](docs/02-setup/01-overview.md)
-- **Running in production:** [Deployment how-to guides](docs/11-how-to/)
-- **Operating a deployment:** [Operations docs](docs/04-operations/)
-- **Development workflows:** [Development](docs/05-development/01-development.md)
-- **FAQ:** [Frequently Asked Questions](https://github.com/frappe/frappe_docker/wiki/Frequently-Asked-Questions)
+---
 
 ## Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/)
-- [Docker Compose v2](https://docs.docker.com/compose/)
-- [git](https://docs.github.com/en/get-started/getting-started-with-git/set-up-git)
+- **Docker** & **Docker Compose v2** (`docker compose`)
+- **Git**
+- **Python 3.11+** (optional, for local linting / header checks)
+- At least **4 GB RAM** allocated to Docker (6–8 GB recommended)
 
-> For Docker basics and best practices refer to Docker's [documentation](http://docs.docker.com)
+---
 
-## Demo setup
+## Quick Start (Local Development)
 
-The fastest way to try Frappe locally is with the single-file demo setup in `pwd.yml`.
+1. **Create your `.env` file:**
+   ```bash
+   cp .env.example .env
+   ```
 
-### Try on your environment
+2. **Build and start the entire stack:**
+   ```bash
+   make up
+   ```
+   *(Or run `bash scripts/local-up.sh` directly.)*
 
-> **⚠️ Disposable demo only**
->
-> **This setup is intended for short-lived evaluation only.** You will not be able to install custom apps to this setup. For production deployments, custom configurations, and detailed explanations, see the full documentation.
+3. **Open OrbitNext in your browser:**
+   - URL: **http://localhost:8080**
+   - Username: `Administrator`
+   - Password: the `ADMIN_PASSWORD` value from your `.env`
 
-First clone the repo:
+---
 
-```sh
-git clone https://github.com/frappe/frappe_docker
-cd frappe_docker
-```
+## Everyday Commands (`Makefile`)
 
-Then run:
+| Command | Description |
+| :--- | :--- |
+| `make up` | Build image, start local stack, create site (first run), and apply OrbitNext branding |
+| `make down` | Stop containers while **preserving** database and site volumes |
+| `make kill` | Force-stop all OrbitNext containers and free port `8080` (or `PORT=<port> make kill`) |
+| `make clean` | Remove local trash (`__pycache__`, `*.pyc`, `.DS_Store`, caches) and prune dangling Docker images |
+| `make build` | Rebuild the `orbitnext/app:latest` Docker image |
+| `make ps` | Check status of all running containers |
+| `make logs` | Follow live `backend` (Gunicorn/Frappe) logs |
+| `make backup` | Run a local database + files backup |
+| `make headers` | Verify all source files contain the OrbitNext copyright header |
+| `make headers-fix` | Auto-prepend missing OrbitNext copyright headers |
+| `make lint` | Run header checks and Ruff linter |
 
-```sh
-docker compose -f pwd.yml up -d
-```
+---
 
-Wait for a couple of minutes for ERPNext site to be created or check `create-site` container logs before opening browser on port `8080`. (username: `Administrator`, password: `admin`)
+## Production Deployment (Summary)
 
-## Contributing
+1. Provision an Ubuntu server (e.g., AWS Lightsail / EC2) with Docker & Docker Compose v2.
+2. Clone this repository and create `.env` from `.env.example` with strong `DB_PASSWORD`, `ADMIN_PASSWORD`, `SITE_NAME`, `SITES_RULE`, and `LETSENCRYPT_EMAIL`.
+3. Point your domain's DNS `A` record to the server IP.
+4. Build and start with Traefik v3 automatic HTTPS:
+   ```bash
+   docker build -f docker/Dockerfile -t orbitnext/app:latest .
+   docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.prod.yml up -d
+   ```
+5. Create the production site (first time only):
+   ```bash
+   docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.prod.yml exec backend \
+     bench new-site "$SITE_NAME" \
+       --mariadb-user-host-login-scope='%' \
+       --db-root-username=root \
+       --db-root-password="$DB_PASSWORD" \
+       --admin-password="$ADMIN_PASSWORD" \
+       --install-app erpnext \
+       --install-app orbitnext \
+       --set-default
+   ```
+6. Subsequent updates run automatically on push to `main` via `.github/workflows/deploy.yml` (which SSHes into the server and runs `scripts/deploy.sh`).
 
-Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+---
 
-See the [repository versioning policy](docs/12-reference/01-repository-versioning-policy.md) for release classification, compatibility boundaries, and build-tool minimum changes.
+## Documentation
 
-This repository is only for container related stuff. You also might want to contribute to:
+- [Architecture Guide](docs/architecture.md) — How containers, Nginx, Gunicorn, MariaDB, Redis, and `src/orbitnext/` work together.
+- [Local Development Guide](docs/local-development.md) — Detailed local setup, debugging, and asset rebuild workflows.
+- [Production Deployment Runbook](docs/production-deployment.md) — AWS setup, HTTPS, GitHub Secrets, backups, and restore procedures.
+- [Adding New Features](docs/adding-new-features.md) — How to add new modules inside `src/orbitnext/<feature>/`.
+- [OCR Provider Research](ocr_research.md) — Comparison of free open-source and cloud OCR engines for Phase 4.
 
-## Resources
+---
 
-- [Frappe framework](https://github.com/frappe/frappe),
-- [ERPNext](https://github.com/frappe/erpnext),
-- [Frappe Bench](https://github.com/frappe/bench).
+## Code Header Policy
 
-## License
+Every source file carries the fixed OrbitNext copyright header. You never need to type it manually—run `make headers-fix` (or install `pre-commit`) and it is added automatically.
 
-This repository is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+---
+
+© 2026 **OrbitNext (Pvt) Ltd.** All rights reserved. Proprietary and confidential.

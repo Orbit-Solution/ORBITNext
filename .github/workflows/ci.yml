@@ -1,0 +1,45 @@
+# ==============================================================================
+# Copyright (c) 2026 OrbitNext (Pvt) Ltd. All rights reserved.
+# Proprietary and confidential. Unauthorized copying or distribution is prohibited.
+# ==============================================================================
+
+name: OrbitNext CI
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Headers, Lint & Compose Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Verify OrbitNext copyright headers
+        run: python3 scripts/check_headers.py
+
+      - name: Lint Python with Ruff
+        run: |
+          pip install ruff
+          ruff check src scripts
+
+      - name: Validate Docker Compose configs
+        run: |
+          cp .env.example .env
+          docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.local.yml config -q
+          docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.prod.yml config -q
+
+      - name: Validate Docker image build
+        run: docker build -f docker/Dockerfile -t orbitnext:ci .

@@ -1,27 +1,31 @@
-name: Deploy ORBITNext to AWS
+# ==============================================================================
+# Copyright (c) 2026 OrbitNext (Pvt) Ltd. All rights reserved.
+# Proprietary and confidential. Unauthorized copying or distribution is prohibited.
+# ==============================================================================
+
+name: Deploy OrbitNext
 
 on:
   push:
     branches:
       - main
-
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: orbitnext-deployment
+  group: orbitnext-production-deploy
   cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Deploy to AWS Lightsail
+    name: Deploy to Production Server
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     steps:
-      - name: Connect and deploy
+      - name: Connect and run production deploy
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.AWS_HOST }}
@@ -31,7 +35,7 @@ jobs:
           port: 22
           command_timeout: 40m
           script: |
-            set -e
-            cd /home/ubuntu/ORBITNext
+            set -euo pipefail
+            cd "${ORBITNEXT_DIR:-/home/ubuntu/ORBITNext}"
             git pull --ff-only origin main
-            bash deploy.sh
+            bash scripts/deploy.sh

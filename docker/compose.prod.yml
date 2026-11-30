@@ -1,0 +1,39 @@
+# ==============================================================================
+# Copyright (c) 2026 OrbitNext (Pvt) Ltd. All rights reserved.
+# Proprietary and confidential. Unauthorized copying or distribution is prohibited.
+# ==============================================================================
+
+services:
+  frontend:
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.orbitnext-frontend.loadbalancer.server.port=${NGINX_LISTEN_PORT:-8080}
+      - traefik.http.routers.orbitnext-https.entrypoints=websecure
+      - traefik.http.routers.orbitnext-https.tls.certresolver=letsencrypt
+      - traefik.http.routers.orbitnext-https.rule=${SITES_RULE:?SITES_RULE must be set in .env}
+
+  proxy:
+    image: traefik:v3.3
+    restart: unless-stopped
+    networks:
+      - orbitnext_network
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.websecure.address=:443
+      - --certificatesResolvers.letsencrypt.acme.httpChallenge=true
+      - --certificatesResolvers.letsencrypt.acme.httpChallenge.entrypoint=web
+      - --certificatesResolvers.letsencrypt.acme.email=${LETSENCRYPT_EMAIL:?LETSENCRYPT_EMAIL must be set in .env}
+      - --certificatesResolvers.letsencrypt.acme.storage=/letsencrypt/acme.json
+    ports:
+      - "${HTTP_PUBLISH_PORT:-80}:80"
+      - "${HTTPS_PUBLISH_PORT:-443}:443"
+    volumes:
+      - cert-data:/letsencrypt
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+volumes:
+  cert-data:

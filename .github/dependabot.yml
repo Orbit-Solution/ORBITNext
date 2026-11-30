@@ -1,3 +1,8 @@
+# ==============================================================================
+# Copyright (c) 2026 OrbitNext (Pvt) Ltd. All rights reserved.
+# Proprietary and confidential. Unauthorized copying or distribution is prohibited.
+# ==============================================================================
+
 version: 2
 # Check every day, including weekends, without waiting for releases to age.
 # Dependabot requires at least 24 hours between scheduled runs.

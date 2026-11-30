@@ -1,0 +1,10 @@
+# ==============================================================================
+# Copyright (c) 2026 OrbitNext (Pvt) Ltd. All rights reserved.
+# Proprietary and confidential. Unauthorized copying or distribution is prohibited.
+# ==============================================================================
+
+# Local development & CI tooling
+ruff>=0.9.0
+pre-commit>=4.0.0
+pyyaml>=6.0.0
+pytest>=8.0.0
