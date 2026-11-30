@@ -6,29 +6,69 @@
 (function () {
   "use strict";
 
+  var LOGO_URL = "/assets/orbitnext/branding/images/orbitnext-logo.svg";
+  var BRAND_TITLE = "OrbitNext";
+
   var html = document.documentElement;
   html.setAttribute("data-theme", "dark");
   html.classList.add("orbit-theme");
 
-  function onReady() {
+  function applyBranding() {
     if (document.body) {
       document.body.setAttribute("data-theme", "dark");
       document.body.classList.add("orbit-theme");
     }
 
     patchTitle();
+    replaceErpnextLogos();
+    replaceErpnextLabels();
     injectNavbarBrand();
     injectSidebarBadge();
     applyStatusBadgeIcons();
   }
 
   function patchTitle() {
-    if (
-      document.title &&
-      document.title.indexOf("ERPNext") !== -1 &&
-      document.title.indexOf("Orbit") === -1
-    ) {
-      document.title = document.title.replace(/ERPNext/g, "OrbitNext");
+    if (document.title && document.title.indexOf("ERPNext") !== -1) {
+      document.title = document.title.replace(/ERPNext/g, BRAND_TITLE);
+    }
+  }
+
+  function replaceErpnextLogos() {
+    var imgs = document.querySelectorAll("img");
+    for (var i = 0; i < imgs.length; i++) {
+      var img = imgs[i];
+      var src = img.getAttribute("src") || "";
+      var alt = img.getAttribute("alt") || "";
+      if (
+        src.indexOf("erpnext-logo") !== -1 ||
+        src.indexOf("/assets/erpnext/images/") !== -1 ||
+        alt.toLowerCase() === "erpnext"
+      ) {
+        img.src = LOGO_URL;
+        img.alt = BRAND_TITLE;
+      }
+    }
+  }
+
+  function replaceErpnextLabels() {
+    var selectors = [
+      ".app-switcher-dropdown .app-title",
+      ".app-item-title",
+      ".app-title",
+      ".desktop-icon-label",
+      ".sidebar-header-title",
+      ".sidebar-header-subtitle",
+      ".navbar-brand",
+      ".desk-sidebar .app-switcher-menu .app-name",
+      ".apps-container .app-title",
+    ].join(", ");
+
+    var nodes = document.querySelectorAll(selectors);
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.children.length === 0 && el.textContent && el.textContent.trim() === "ERPNext") {
+        el.textContent = BRAND_TITLE;
+      }
     }
   }
 
@@ -37,17 +77,16 @@
       ".navbar-brand, .navbar .brand, .desk-brand, .site-name",
     );
     if (!brand) return;
-    if (brand.querySelector(".orbit-wordmark")) return;
 
-    var logoUrl = "/assets/orbitnext/branding/images/orbitnext-logo.svg";
     var existingImg = brand.querySelector("img");
-
     if (existingImg) {
-      existingImg.src = logoUrl;
-      existingImg.alt = "OrbitNext";
+      existingImg.src = LOGO_URL;
+      existingImg.alt = BRAND_TITLE;
       existingImg.style.height = "28px";
       existingImg.style.width = "auto";
     }
+
+    if (brand.querySelector(".orbit-wordmark")) return;
 
     var wordmark = document.createElement("span");
     wordmark.className = "orbit-wordmark";
@@ -101,7 +140,7 @@
       '<span style="width:6px;height:6px;border-radius:50%;' +
       "background:rgba(25,85,253,0.9);display:inline-block;" +
       'box-shadow:0 0 6px 2px rgba(25,85,253,0.5)"></span>' +
-      "OrbitNext";
+      BRAND_TITLE;
 
     sidebar.style.position = "relative";
     sidebar.appendChild(badge);
@@ -114,9 +153,22 @@
     }
   }
 
+  function bindSpaHooks() {
+    applyBranding();
+    // Re-apply shortly after SPA desk/apps screen finishes mounting
+    setTimeout(applyBranding, 300);
+    setTimeout(applyBranding, 1000);
+
+    if (window.frappe && window.frappe.router && typeof window.frappe.router.on === "function") {
+      window.frappe.router.on("change", function () {
+        setTimeout(applyBranding, 100);
+      });
+    }
+  }
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", onReady);
+    document.addEventListener("DOMContentLoaded", bindSpaHooks);
   } else {
-    onReady();
+    bindSpaHooks();
   }
 })();

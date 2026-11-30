@@ -19,6 +19,7 @@ backups/
 *.pyc
 *.pyo
 __pycache__/
+**/__init__.py
 *.egg-info/
 .pytest_cache/
 .ruff_cache/

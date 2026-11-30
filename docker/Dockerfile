@@ -13,7 +13,16 @@ WORKDIR /home/frappe/frappe-bench
 COPY --chown=frappe:frappe pyproject.toml README.md apps/orbitnext/
 COPY --chown=frappe:frappe src apps/orbitnext/src
 
-RUN ./env/bin/pip install --no-cache-dir -e apps/orbitnext
+# Generate minimal Frappe package markers inside the container only
+# so the Git repository stays completely free of __init__.py files.
+RUN printf '__version__ = "0.1.0"\n' > apps/orbitnext/src/orbitnext/__init__.py && \
+    while IFS= read -r mod || [ -n "$mod" ]; do \
+      mod_dir="$(echo "$mod" | tr '[:upper:] ' '[:lower:]_' | tr -d '\r')"; \
+      if [ -n "$mod_dir" ] && [ -d "apps/orbitnext/src/orbitnext/$mod_dir" ]; then \
+        touch "apps/orbitnext/src/orbitnext/$mod_dir/__init__.py"; \
+      fi; \
+    done < apps/orbitnext/src/orbitnext/modules.txt && \
+    ./env/bin/pip install --no-cache-dir -e apps/orbitnext
 
 RUN mkdir -p sites/assets && \
     ln -sfnT \

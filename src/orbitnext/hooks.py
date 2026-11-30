@@ -19,5 +19,9 @@ web_include_js = "/assets/orbitnext/branding/js/orbitnext.js"
 
 extend_bootinfo = "orbitnext.branding.boot.boot_session"
 
+override_whitelisted_methods = {
+    "frappe.apps.get_apps": "orbitnext.branding.boot.get_apps",
+}
+
 after_install = "orbitnext.branding.install.set_branding"
 after_migrate = ["orbitnext.branding.install.set_branding"]

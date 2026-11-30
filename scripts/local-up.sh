@@ -41,7 +41,11 @@ echo "=== Starting OrbitNext local stack ==="
 "${COMPOSE_CMD[@]}" up -d
 
 echo "=== Waiting for site initialization ($SITE) ==="
-"${COMPOSE_CMD[@]}" logs -f create-site || true
+CREATE_SITE_CID="$("${COMPOSE_CMD[@]}" ps -a -q create-site)"
+if [ -n "$CREATE_SITE_CID" ]; then
+  docker wait "$CREATE_SITE_CID" >/dev/null
+  "${COMPOSE_CMD[@]}" logs create-site
+fi
 
 echo "=== Ensuring asset symlink, migrating app name, and running migrations ==="
 "${COMPOSE_CMD[@]}" exec -T frontend \

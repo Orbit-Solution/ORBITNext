@@ -3,4 +3,8 @@
 # Proprietary and confidential. Unauthorized copying or distribution is prohibited.
 # ==============================================================================
 
-__version__ = "0.1.0"
+# Local development & CI tooling
+ruff>=0.9.0
+pre-commit>=4.0.0
+pyyaml>=6.0.0
+pytest>=8.0.0
