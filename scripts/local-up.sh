@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Copyright (c) 2026 OrbitNext (Pvt) Ltd. All rights reserved.
+# Proprietary and confidential. Unauthorized copying or distribution is prohibited.
+# ==============================================================================
+
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$REPO_ROOT"
+
+if [ ! -f .env ]; then
+  echo "=== Creating .env from .env.example ==="
+  cp .env.example .env
+fi
+
+load_env() {
+  while IFS= read -r line || [ -n "$line" ]; do
+    [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]] && continue
+    key="${line%%=*}"
+    val="${line#*=}"
+    val="${val%\"}"
+    val="${val#\"}"
+    val="${val%\'}"
+    val="${val#\'}"
+    export "$key=$val"
+  done < .env
+}
+load_env
+
+COMPOSE_CMD=(docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.local.yml)
+SITE="${SITE_NAME:-frontend}"
+
+echo "=== Building OrbitNext Docker image ==="
+docker build \
+  --build-arg "ERPNEXT_VERSION=${ERPNEXT_VERSION:-v16.55.0}" \
+  -f docker/Dockerfile \
+  -t "${ORBITNEXT_IMAGE:-orbitnext/app}:${ORBITNEXT_TAG:-latest}" .
+
+echo "=== Starting OrbitNext local stack ==="
+"${COMPOSE_CMD[@]}" up -d
+
+echo "=== Waiting for site initialization ($SITE) ==="
+"${COMPOSE_CMD[@]}" logs -f create-site || true
+
+echo "=== Ensuring asset symlink, migrating app name, and running migrations ==="
+"${COMPOSE_CMD[@]}" exec -T frontend \
+  ln -sfnT \
+  /home/frappe/frappe-bench/apps/orbitnext/src/orbitnext/public \
+  /home/frappe/frappe-bench/sites/assets/orbitnext
+
+"${COMPOSE_CMD[@]}" exec -T backend \
+  bench --site "$SITE" remove-from-installed-apps orbiterpnext_branding || true
+
+if ! "${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" list-apps | grep -qx "orbitnext"; then
+  "${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" install-app orbitnext
+fi
+
+"${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" migrate
+"${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" clear-cache
+"${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" clear-website-cache
+"${COMPOSE_CMD[@]}" restart backend frontend websocket queue-short queue-long scheduler
+
+echo "=== OrbitNext is ready at http://localhost:${HTTP_PUBLISH_PORT:-8080} ==="
+"${COMPOSE_CMD[@]}" ps

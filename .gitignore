@@ -1,35 +1,31 @@
 # Environment Variables
 .env
+.env.*
+!.env.example
 
-# mounted volume
-sites
+# Docker & Frappe local volumes
+sites/
+logs/
+backups/
 
-development/*
-!development/README.md
-!development/installer.py
-!development/apps-example.json
-!development/vscode-example/
-
-# Pycharm
-.idea
-
-# VS Code
+# IDEs & OS
+.idea/
 .vscode/**
 !.vscode/extensions.json
-.DS_Store
-
-# VS Code devcontainer
-.devcontainer
 *.code-workspace
+.DS_Store
 
 # Python
 *.pyc
-__pycache__
-venv
+*.pyo
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+venv/
+.venv/
 
 # NodeJS
-node_modules
-
-# VitePress
-**/.vitepress/dist
-**/.vitepress/cache
+node_modules/
