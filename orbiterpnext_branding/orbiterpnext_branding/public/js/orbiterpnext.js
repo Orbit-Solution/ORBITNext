@@ -9,8 +9,7 @@
  *  4. Patch document title
  *  5. Add CSS custom property overrides for feature flags
  *
- * Design principle: NO MutationObserver loops — all DOM work is
- * one-shot after DOMContentLoaded to prevent boot freeze.
+ * Framework logo images added after initial page load are replaced as they appear.
  */
 (function () {
   "use strict";
@@ -31,6 +30,8 @@
     injectNavbarBrand();
     injectSidebarBadge();
     applyStatusBadgeIcons();
+    replaceFrappeLogos(document);
+    observeNewLogos();
   }
 
   /* ── 3. Title patch ─────────────────────────────────────────── */
@@ -51,38 +52,53 @@
     );
     if (!brand) return;
 
-    /* Only inject if no Orbit branding already present */
-    if (brand.querySelector(".orbit-wordmark")) return;
-
     var logoUrl = "/assets/orbiterpnext_branding/images/orbiterpnext-logo.svg";
     var existingImg = brand.querySelector("img");
-
-    /* Replace or supplement with the Orbit SVG logo */
     if (existingImg) {
       existingImg.src = logoUrl;
       existingImg.alt = "OrbitERPNext";
-      existingImg.style.height = "28px";
+      existingImg.style.height = "32px";
       existingImg.style.width = "auto";
+    } else if (!brand.querySelector(".orbit-wordmark")) {
+      var logo = document.createElement("img");
+      logo.className = "orbit-wordmark";
+      logo.src = logoUrl;
+      logo.alt = "OrbitERPNext";
+      logo.style.height = "32px";
+      logo.style.width = "auto";
+      brand.replaceChildren(logo);
     }
+  }
 
-    /* Wordmark text span, hidden when logo is present */
-    var wordmark = document.createElement("span");
-    wordmark.className = "orbit-wordmark";
-    wordmark.style.cssText = [
-      "font-family: 'Poppins', system-ui, sans-serif",
-      "font-weight: 700",
-      "font-size: 15px",
-      "letter-spacing: -0.025em",
-      "color: #ffffff",
-      "display: inline-flex",
-      "align-items: center",
-      "gap: 2px",
-      existingImg ? "display:none" : "",
-    ].join(";");
-    wordmark.innerHTML =
-      'Orbit<span style="color:#32d7fe;margin-left:2px">ERP</span>Next';
+  /* Replace framework logos as pages and dialogs are rendered by Frappe. */
+  function replaceFrappeLogos(root) {
+    var selector = 'img.header-logo, img#header-logo, ' +
+      '.header-logo img, #header-logo img, ' +
+      'img[src*="/assets/frappe/images/frappe"], ' +
+      'img[src*="/assets/frappe/images/erpnext"], ' +
+      'img[src*="/assets/erpnext/images/erpnext"]';
+    var images = [];
+    if (root.matches && root.matches(selector)) images.push(root);
+    if (root.querySelectorAll) images = images.concat(Array.from(root.querySelectorAll(selector)));
+    images.forEach(function (img) {
+      var logoUrl = "/assets/orbiterpnext_branding/images/orbiterpnext-logo.svg";
+      if (img.getAttribute("src") !== logoUrl) img.src = logoUrl;
+      img.removeAttribute("srcset");
+      img.alt = "OrbitERPNext";
+    });
+  }
 
-    brand.appendChild(wordmark);
+  function observeNewLogos() {
+    if (!window.MutationObserver || !document.body) return;
+    var observer = new MutationObserver(function (mutations) {
+      mutations.forEach(function (mutation) {
+        if (mutation.type === "attributes") replaceFrappeLogos(mutation.target);
+        else mutation.addedNodes.forEach(function (node) {
+          if (node.nodeType === 1) replaceFrappeLogos(node);
+        });
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
   }
 
   /* ── 5. Sidebar Orbit badge ─────────────────────────────────── */

@@ -66,6 +66,10 @@ body {
     "Poppins", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     sans-serif;
   --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+  --text-xs: 13px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
 
   /* Radius */
   --radius-sm: 6px;
@@ -141,6 +145,8 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  font-size: 16px;
+  line-height: 1.55;
 }
 
 ::selection {
@@ -212,7 +218,7 @@ h6,
 .navbar .navbar-nav .nav-link,
 .navbar .nav-item a {
   color: var(--orbit-text-muted) !important;
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 500;
   transition: color 0.15s ease;
 }
@@ -247,7 +253,7 @@ h6,
   margin: 1px 8px !important;
   padding: 7px 12px !important;
   color: var(--orbit-text-muted) !important;
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 500;
   transition:
     background-color 0.15s ease,
@@ -273,7 +279,7 @@ h6,
 .desk-sidebar .sidebar-group-title,
 .desk-sidebar .module-link-group .module-category-title {
   color: var(--orbit-text-subtle) !important;
-  font-size: 10.5px !important;
+  font-size: 13px !important;
   font-weight: 700 !important;
   letter-spacing: 0.08em !important;
   text-transform: uppercase !important;
@@ -296,14 +302,14 @@ h6,
 }
 
 .page-title {
-  font-size: 20px !important;
+  font-size: 24px !important;
   font-weight: 700 !important;
 }
 
 /* Sub-title / breadcrumb */
 .page-head .breadcrumb,
 .breadcrumb-container {
-  font-size: 13px !important;
+  font-size: 15px !important;
   color: var(--orbit-text-subtle) !important;
 }
 .breadcrumb-item a {
@@ -345,7 +351,7 @@ h6,
 .number-widget-box .widget-head .widget-title,
 .link-widget-box .widget-head .widget-title {
   font-family: var(--font-heading) !important;
-  font-size: 13px !important;
+  font-size: 15px !important;
   font-weight: 600 !important;
   color: var(--orbit-text-muted) !important;
   text-transform: uppercase;
@@ -361,7 +367,7 @@ h6,
 /* Dashboard quick-links grid */
 .widget-group-title {
   font-family: var(--font-heading) !important;
-  font-size: 13px !important;
+  font-size: 15px !important;
   color: var(--orbit-text-muted) !important;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -397,7 +403,7 @@ h6,
 
 .modal-header .modal-title {
   font-family: var(--font-heading) !important;
-  font-size: 16px !important;
+  font-size: 18px !important;
   font-weight: 700 !important;
   color: var(--orbit-text-title) !important;
 }
@@ -423,7 +429,7 @@ select,
   border: 1px solid var(--orbit-border-medium) !important;
   border-radius: var(--radius-md) !important;
   font-family: var(--font-stack) !important;
-  font-size: 14px !important;
+  font-size: 16px !important;
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease;
@@ -447,7 +453,7 @@ textarea::placeholder {
 .control-label,
 label {
   color: var(--orbit-text-muted) !important;
-  font-size: 12px !important;
+  font-size: 14px !important;
   font-weight: 600 !important;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -463,7 +469,7 @@ label {
 .help-box,
 .text-muted.small {
   color: var(--orbit-text-subtle) !important;
-  font-size: 12px !important;
+  font-size: 14px !important;
 }
 
 /* Rich text / quill */
@@ -509,7 +515,7 @@ label {
 
 .btn {
   font-family: var(--font-stack) !important;
-  font-size: 13.5px !important;
+  font-size: 15px !important;
   font-weight: 600 !important;
   border-radius: var(--radius-md) !important;
   transition:
@@ -588,7 +594,7 @@ label {
 
 .badge,
 .indicator-pill {
-  font-size: 11px !important;
+  font-size: 13px !important;
   font-weight: 600 !important;
   border-radius: 99px !important;
   padding: 3px 10px !important;
@@ -638,7 +644,7 @@ label {
   background-color: var(--orbit-bg-canvas) !important;
   color: var(--orbit-text-muted) !important;
   font-family: var(--font-heading) !important;
-  font-size: 11px !important;
+  font-size: 13px !important;
   font-weight: 700 !important;
   text-transform: uppercase !important;
   letter-spacing: 0.07em !important;
@@ -676,7 +682,7 @@ label {
 
 .dropdown-item {
   color: var(--orbit-text-body) !important;
-  font-size: 13.5px !important;
+  font-size: 15px !important;
   padding: 8px 16px !important;
   transition: background-color 0.1s ease;
 }
@@ -700,7 +706,7 @@ label {
   color: var(--orbit-text-muted) !important;
   border: none !important;
   border-bottom: 2px solid transparent !important;
-  font-size: 14px !important;
+  font-size: 16px !important;
   font-weight: 500 !important;
   padding: 10px 16px !important;
   border-radius: 0 !important;
@@ -824,7 +830,7 @@ body.login-page::before {
 
 .page-card-head .page-title {
   font-family: var(--font-heading) !important;
-  font-size: 22px !important;
+  font-size: 26px !important;
   font-weight: 700 !important;
   color: #ffffff !important;
 }
@@ -832,7 +838,7 @@ body.login-page::before {
 /* Login divider */
 .login-divider {
   color: var(--orbit-text-subtle) !important;
-  font-size: 12px !important;
+  font-size: 14px !important;
 }
 
 /* ── Homepage / Workspace Cards ────────────────────────────── */
@@ -860,7 +866,7 @@ body.login-page::before {
 }
 .module-card-wrapper .module-card .module-description {
   color: var(--orbit-text-muted) !important;
-  font-size: 12.5px !important;
+  font-size: 14px !important;
 }
 
 /* ── Shortcut chips / quick links ──────────────────────────── */
@@ -881,7 +887,7 @@ body.login-page::before {
 }
 .shortcut-widget-box .shortcut-widget-label {
   font-weight: 500;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 /* ── Gantt / Calendar ──────────────────────────────────────── */
@@ -939,7 +945,7 @@ body.login-page::before {
   background: rgba(25, 85, 253, 0.12);
   border: 1px solid rgba(25, 85, 253, 0.3);
   color: var(--orbit-cyan-alt);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -984,7 +990,7 @@ code,
   border-radius: var(--radius-sm) !important;
   color: var(--orbit-cyan-alt) !important;
   font-family: var(--font-mono) !important;
-  font-size: 13px !important;
+  font-size: 15px !important;
 }
 
 /* Activity timeline dots */
@@ -1003,5 +1009,30 @@ footer,
   border-top: 1px solid var(--orbit-border-subtle) !important;
   background-color: var(--orbit-bg-canvas) !important;
   color: var(--orbit-text-subtle) !important;
-  font-size: 12px !important;
+  font-size: 14px !important;
+}
+
+/* Readable navigation and content at the larger type scale. */
+.navbar-brand img,
+.header-logo img,
+img.header-logo,
+#header-logo img,
+img#header-logo,
+.page-card-head img,
+.app-logo img {
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.list-row,
+.grid-row,
+.dropdown-item,
+.desk-sidebar .sidebar-item,
+.desk-sidebar .standard-sidebar-item {
+  line-height: 1.5;
+}
+
+@media (max-width: 767px) {
+  .page-title { font-size: 22px !important; }
+  .navbar-brand img { max-width: 170px; }
 }
