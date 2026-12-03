@@ -29,9 +29,29 @@
     patchTitle();
     injectNavbarBrand();
     injectSidebarBadge();
+    injectBuiltListBadge();
     applyStatusBadgeIcons();
     replaceFrappeLogos(document);
     observeNewLogos();
+  }
+
+  function injectBuiltListBadge() {
+    var footer = document.querySelector(".web-footer");
+    if (!footer || footer.querySelector(".orbit-builtlist-badge")) return;
+
+    var link = document.createElement("a");
+    link.className = "orbit-builtlist-badge";
+    link.href = "https://builtlist.space/products/orbitnext-erp?utm_source=badge&utm_medium=embed&utm_campaign=listed";
+    link.target = "_blank";
+    link.rel = "noopener";
+
+    var image = document.createElement("img");
+    image.src = "https://builtlist.space/badges/listed-dark.png";
+    image.width = 250;
+    image.height = 68;
+    image.alt = "Listed on BuiltList";
+    link.appendChild(image);
+    footer.appendChild(link);
   }
 
   /* ── 3. Title patch ─────────────────────────────────────────── */

@@ -1012,6 +1012,19 @@ footer,
   font-size: 14px !important;
 }
 
+.orbit-builtlist-badge {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 16px auto;
+}
+
+.orbit-builtlist-badge img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
 /* Readable navigation and content at the larger type scale. */
 .navbar-brand img,
 .header-logo img,
