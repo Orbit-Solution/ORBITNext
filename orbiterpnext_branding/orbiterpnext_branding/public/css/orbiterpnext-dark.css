@@ -1046,6 +1046,10 @@ img#header-logo,
 }
 
 @media (max-width: 767px) {
-  .page-title { font-size: 22px !important; }
-  .navbar-brand img { max-width: 170px; }
+  .page-title {
+    font-size: 22px !important;
+  }
+  .navbar-brand img {
+    max-width: 170px;
+  }
 }

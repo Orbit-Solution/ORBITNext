@@ -1,4 +1,3 @@
-
 # OrbitNext ERP – Smart Cloud ERP & Business Management Software
 
 ![OrbitNext ERP](https://img.shields.io/badge/OrbitNext-ERP-2563EB?style=for-the-badge)
@@ -96,17 +95,17 @@ From financial management and inventory tracking to human resources, customer re
 
 ## Technology Stack
 
-| Technology | Purpose |
-|------------|---------|
-| Frappe Framework | Application Framework |
-| ERPNext | Enterprise Resource Planning |
-| Python | Backend Development |
-| JavaScript | Frontend Development |
-| MariaDB | Database Management |
-| Redis | Caching and Background Jobs |
-| Docker | Containerized Deployment |
-| Nginx | Web Server and Reverse Proxy |
-| AWS | Cloud Infrastructure |
+| Technology       | Purpose                      |
+| ---------------- | ---------------------------- |
+| Frappe Framework | Application Framework        |
+| ERPNext          | Enterprise Resource Planning |
+| Python           | Backend Development          |
+| JavaScript       | Frontend Development         |
+| MariaDB          | Database Management          |
+| Redis            | Caching and Background Jobs  |
+| Docker           | Containerized Deployment     |
+| Nginx            | Web Server and Reverse Proxy |
+| AWS              | Cloud Infrastructure         |
 
 ## Industries We Serve
 

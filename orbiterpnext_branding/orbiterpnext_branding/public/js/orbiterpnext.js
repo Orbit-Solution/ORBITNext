@@ -41,7 +41,8 @@
 
     var link = document.createElement("a");
     link.className = "orbit-builtlist-badge";
-    link.href = "https://builtlist.space/products/orbitnext-erp?utm_source=badge&utm_medium=embed&utm_campaign=listed";
+    link.href =
+      "https://builtlist.space/products/orbitnext-erp?utm_source=badge&utm_medium=embed&utm_campaign=listed";
     link.target = "_blank";
     link.rel = "noopener";
 
@@ -92,16 +93,19 @@
 
   /* Replace framework logos as pages and dialogs are rendered by Frappe. */
   function replaceFrappeLogos(root) {
-    var selector = 'img.header-logo, img#header-logo, ' +
-      '.header-logo img, #header-logo img, ' +
+    var selector =
+      "img.header-logo, img#header-logo, " +
+      ".header-logo img, #header-logo img, " +
       'img[src*="/assets/frappe/images/frappe"], ' +
       'img[src*="/assets/frappe/images/erpnext"], ' +
       'img[src*="/assets/erpnext/images/erpnext"]';
     var images = [];
     if (root.matches && root.matches(selector)) images.push(root);
-    if (root.querySelectorAll) images = images.concat(Array.from(root.querySelectorAll(selector)));
+    if (root.querySelectorAll)
+      images = images.concat(Array.from(root.querySelectorAll(selector)));
     images.forEach(function (img) {
-      var logoUrl = "/assets/orbiterpnext_branding/images/orbiterpnext-logo.svg";
+      var logoUrl =
+        "/assets/orbiterpnext_branding/images/orbiterpnext-logo.svg";
       if (img.getAttribute("src") !== logoUrl) img.src = logoUrl;
       img.removeAttribute("srcset");
       img.alt = "OrbitERPNext";
@@ -113,12 +117,18 @@
     var observer = new MutationObserver(function (mutations) {
       mutations.forEach(function (mutation) {
         if (mutation.type === "attributes") replaceFrappeLogos(mutation.target);
-        else mutation.addedNodes.forEach(function (node) {
-          if (node.nodeType === 1) replaceFrappeLogos(node);
-        });
+        else
+          mutation.addedNodes.forEach(function (node) {
+            if (node.nodeType === 1) replaceFrappeLogos(node);
+          });
       });
     });
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["src"],
+    });
   }
 
   /* ── 5. Sidebar Orbit badge ─────────────────────────────────── */
