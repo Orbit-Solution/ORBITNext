@@ -151,7 +151,7 @@ body {
 
 ::selection {
   background: rgba(25, 85, 253, 0.32) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 
 /* ── Headings ──────────────────────────────────────────────── */
@@ -197,7 +197,7 @@ h6,
 /* ── Navbar ────────────────────────────────────────────────── */
 
 .navbar {
-  background-color: rgba(4, 6, 14, 0.9) !important;
+  background-color: var(--orbit-bg-glass) !important;
   backdrop-filter: blur(16px) saturate(160%) !important;
   -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
   border-bottom: 1px solid var(--orbit-border-subtle) !important;
@@ -211,7 +211,7 @@ h6,
   font-family: var(--font-heading) !important;
   font-weight: 700 !important;
   font-size: 17px !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
   letter-spacing: -0.025em;
 }
 
@@ -224,7 +224,7 @@ h6,
 }
 .navbar .navbar-nav .nav-link:hover,
 .navbar .nav-item a:hover {
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 
 .navbar-toggler {
@@ -263,14 +263,14 @@ h6,
 .desk-sidebar .sidebar-item:hover,
 .desk-sidebar .standard-sidebar-item:hover {
   background-color: var(--orbit-bg-surface-hover) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 .desk-sidebar .sidebar-item.selected,
 .desk-sidebar .standard-sidebar-item.selected,
 .desk-sidebar .sidebar-item.active,
 .desk-sidebar .standard-sidebar-item.active {
   background-color: rgba(25, 85, 253, 0.14) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
   border-left: 2.5px solid var(--orbit-primary) !important;
   font-weight: 600 !important;
 }
@@ -316,7 +316,7 @@ h6,
   color: var(--orbit-text-muted) !important;
 }
 .breadcrumb-item a:hover {
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 
 /* ── Cards & Widgets ───────────────────────────────────────── */
@@ -361,7 +361,7 @@ h6,
   font-family: var(--font-heading) !important;
   font-size: 32px !important;
   font-weight: 700 !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 
 /* Dashboard quick-links grid */
@@ -425,7 +425,7 @@ select,
 .like-disabled-input,
 .input-with-feedback {
   background-color: var(--orbit-bg-control) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
   border: 1px solid var(--orbit-border-medium) !important;
   border-radius: var(--radius-md) !important;
   font-family: var(--font-stack) !important;
@@ -485,8 +485,8 @@ label {
 }
 .ql-toolbar button:hover,
 .ql-toolbar .ql-picker-label:hover {
-  color: #ffffff !important;
-  fill: #ffffff !important;
+  color: var(--orbit-text-title) !important;
+  fill: var(--orbit-text-title) !important;
 }
 .ql-editor {
   border-radius: 0 0 var(--radius-md) var(--radius-md) !important;
@@ -508,7 +508,7 @@ label {
 .awesomplete > ul > li:hover,
 .awesomplete > ul > li[aria-selected="true"] {
   background-color: rgba(25, 85, 253, 0.15) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 
 /* ── Buttons ───────────────────────────────────────────────── */
@@ -534,7 +534,7 @@ label {
 .primary-action {
   background-color: var(--orbit-primary) !important;
   border-color: var(--orbit-primary) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
   box-shadow: 0 2px 8px rgba(25, 85, 253, 0.4) !important;
 }
 .btn-primary:hover {
@@ -563,7 +563,7 @@ label {
 .icon-btn:hover {
   background-color: var(--orbit-bg-surface-hover) !important;
   border-color: var(--orbit-border-hover) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
   transform: translateY(-1px);
 }
 
@@ -576,7 +576,7 @@ label {
 .btn-danger:hover {
   background-color: rgba(255, 77, 106, 0.25) !important;
   border-color: var(--orbit-red) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 
 /* Success */
@@ -587,7 +587,7 @@ label {
 }
 .btn-success:hover {
   background-color: rgba(29, 219, 139, 0.25) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 
 /* ── Badges & Indicators ───────────────────────────────────── */
@@ -690,7 +690,7 @@ label {
 .dropdown-item:focus,
 .dropdown-item.active {
   background-color: rgba(25, 85, 253, 0.14) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 .dropdown-divider {
   border-top-color: var(--orbit-border-subtle) !important;
@@ -715,11 +715,11 @@ label {
     border-color 0.15s ease;
 }
 .nav-tabs .nav-link:hover {
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
   border-bottom-color: var(--orbit-border-medium) !important;
 }
 .nav-tabs .nav-link.active {
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
   font-weight: 600 !important;
   border-bottom-color: var(--orbit-primary) !important;
   background: transparent !important;
@@ -751,7 +751,7 @@ a,
 a:hover,
 .link:hover,
 .btn-link:hover {
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
   text-decoration: underline;
 }
 
@@ -817,7 +817,7 @@ body.login-page::before {
 }
 
 .page-card.login-card {
-  background: rgba(11, 14, 26, 0.85) !important;
+  background: var(--orbit-bg-glass) !important;
   border: 1px solid var(--orbit-border-medium) !important;
   border-radius: var(--radius-xl) !important;
   box-shadow:
@@ -832,7 +832,7 @@ body.login-page::before {
   font-family: var(--font-heading) !important;
   font-size: 26px !important;
   font-weight: 700 !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 
 /* Login divider */
@@ -862,7 +862,7 @@ body.login-page::before {
 .module-card-wrapper .module-card .module-title {
   font-family: var(--font-heading) !important;
   font-weight: 600 !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 .module-card-wrapper .module-card .module-description {
   color: var(--orbit-text-muted) !important;
@@ -883,7 +883,7 @@ body.login-page::before {
 .shortcut-widget-box:hover {
   background-color: var(--orbit-bg-surface-hover) !important;
   border-color: var(--orbit-primary) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 .shortcut-widget-box .shortcut-widget-label {
   font-weight: 500;
@@ -896,7 +896,7 @@ body.login-page::before {
   fill: var(--orbit-primary) !important;
 }
 .gantt-container .bar-label {
-  fill: #ffffff !important;
+  fill: var(--orbit-text-title) !important;
 }
 .gantt-container .grid-background {
   fill: var(--orbit-bg-surface) !important;
@@ -1051,5 +1051,131 @@ img#header-logo,
   }
   .navbar-brand img {
     max-width: 170px;
+  }
+}
+
+/* Orbit appearance and responsive navigation */
+html[data-theme="light"],
+body[data-theme="light"] {
+  --orbit-bg-canvas: #f5f7fc;
+  --orbit-bg-surface: #ffffff;
+  --orbit-bg-surface-hover: #edf2fc;
+  --orbit-bg-surface-elevated: #ffffff;
+  --orbit-bg-control: #f7f9fd;
+  --orbit-bg-glass: rgba(255, 255, 255, 0.92);
+  --orbit-border-subtle: rgba(29, 45, 75, 0.12);
+  --orbit-border-medium: rgba(29, 45, 75, 0.2);
+  --orbit-border-hover: rgba(29, 45, 75, 0.3);
+  --orbit-text-title: #111b31;
+  --orbit-text-body: #34415a;
+  --orbit-text-muted: #52617a;
+  --orbit-text-subtle: #64748b;
+  --orbit-cyan-alt: #1554cb;
+  --orbit-green: #087b51;
+  --orbit-red: #be2543;
+  --orbit-accent-warm: #99500c;
+  --disabled-control-bg: #e9eef6;
+  --shadow-sm: 0 3px 12px rgba(25, 43, 76, 0.07);
+  --shadow-md: 0 10px 28px rgba(25, 43, 76, 0.12);
+  --shadow-lg: 0 20px 48px rgba(25, 43, 76, 0.18);
+  color-scheme: light;
+}
+
+/* Primary controls keep white text against the brand blue in either theme. */
+.btn-primary,
+.btn-primary:active,
+.btn-primary:focus,
+.action-btn.primary,
+.primary-action,
+::selection {
+  color: #fff !important;
+}
+.gantt-container .bar-label {
+  fill: #fff !important;
+}
+
+.orbit-theme-toggle-item {
+  display: flex;
+  align-items: center;
+  margin: 0 8px;
+}
+.orbit-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--orbit-border-medium);
+  border-radius: 10px;
+  background: var(--orbit-bg-surface);
+  color: var(--orbit-text-body);
+  font: 600 13px var(--font-stack);
+  cursor: pointer;
+}
+.orbit-theme-toggle:hover {
+  background: var(--orbit-bg-surface-hover);
+  color: var(--orbit-text-title);
+}
+.orbit-theme-toggle:focus-visible {
+  outline: 3px solid var(--orbit-primary);
+  outline-offset: 2px;
+}
+.orbit-theme-icon {
+  font-size: 19px;
+  line-height: 1;
+}
+
+html[data-theme="light"] body {
+  background-color: var(--orbit-bg-canvas) !important;
+  color: var(--orbit-text-body) !important;
+}
+html[data-theme="light"] h1,
+html[data-theme="light"] h2,
+html[data-theme="light"] h3,
+html[data-theme="light"] h4,
+html[data-theme="light"] h5,
+html[data-theme="light"] h6,
+html[data-theme="light"] .navbar-brand {
+  color: var(--orbit-text-title) !important;
+}
+
+@media (max-width: 767px) {
+  .orbit-theme-toggle-item {
+    margin: 0 4px;
+  }
+  .orbit-theme-toggle {
+    min-width: 38px;
+    padding: 0 8px;
+  }
+  .orbit-theme-label {
+    display: none;
+  }
+  .page-title {
+    font-size: 20px !important;
+  }
+  .modal-header,
+  .modal-body,
+  .modal-footer {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+  .layout-main,
+  .layout-main-section,
+  .page-container {
+    min-width: 0;
+  }
+  .datatable,
+  .result,
+  .frappe-list {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-theme-toggle,
+  .widget,
+  .module-card-wrapper .module-card {
+    transition: none !important;
   }
 }

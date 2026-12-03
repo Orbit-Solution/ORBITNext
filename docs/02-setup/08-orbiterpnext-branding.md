@@ -1,12 +1,12 @@
 # OrbitERPNext Branding
 
-A small Frappe custom app that applies OrbitERPNext branding and a dark theme.
+A Frappe custom app that applies OrbitERPNext branding and responsive light and dark themes.
 
 It provides:
 
 - OrbitERPNext logo and favicon assets
-- Dark desk and public-website CSS
-- A dark-theme preference bootstrap for supported Frappe desk clients
+- Branded desk and public-website CSS with a header theme toggle
+- A browser-local light or dark preference
 - Idempotent `after_migrate` site branding configuration
 
 Branding values are applied only when the corresponding Frappe fields exist.
@@ -17,7 +17,7 @@ The repository includes a local `orbiterpnext_branding` Frappe app. It adds:
 
 - OrbitERPNext as the application name
 - A generated OrbitERPNext logo and favicon
-- Dark desk CSS and dark public-website CSS
+- Responsive desk and public-website styling in light and dark themes
 - An `after_migrate` hook that updates supported System Settings and Website Settings fields
 
 The app does not modify Frappe or ERPNext core source.
@@ -99,7 +99,7 @@ SVG is preferred for the logo and favicon. Keep accessible contrast and test the
 
 ## Theme behavior
 
-The app loads dark CSS for both desk and public website pages. Frappe user-level appearance settings may override or supplement the global CSS. The app also sets `data-theme="dark"` on the desk document for clients that support it.
+The header theme button switches between dark and light on desk and public website pages. The selection is stored in the browser, so it persists on that device and browser; dark is the default when no selection is saved. The app does not change user-level Frappe theme preferences during migration.
 
 Browser cache may retain the old assets after deployment. Rebuild with a new `CACHE_BUST` and recreate the frontend containers:
 

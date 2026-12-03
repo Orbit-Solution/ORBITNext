@@ -21,7 +21,6 @@ def set_branding():
     _apply_system_settings()
     _apply_website_settings()
     _apply_navbar_settings()
-    _set_dark_theme_for_users()
 
     frappe.clear_cache()
 
@@ -127,17 +126,3 @@ def _apply_navbar_settings():
         nav.save(ignore_permissions=True)
     except Exception as e:
         frappe.log_error(f"Navbar Settings error: {e}", "OrbitERPNext Branding")
-
-
-def _set_dark_theme_for_users():
-    """Force 'Dark' desk theme for all enabled users who haven't set a preference."""
-    try:
-        frappe.db.sql("""
-            UPDATE `tabUser`
-               SET desk_theme = 'Dark'
-             WHERE enabled = 1
-               AND (desk_theme IS NULL OR desk_theme IN ('Light', ''))
-        """)
-        frappe.db.commit()
-    except Exception as e:
-        frappe.log_error(f"User desk_theme error: {e}", "OrbitERPNext Branding")

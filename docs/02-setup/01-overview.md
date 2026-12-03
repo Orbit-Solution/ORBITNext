@@ -18,7 +18,7 @@ There are **four predefined Dockerfiles** available in the `/images` directory.
 ---
 
 These images include everything needed to run all processes required by the Frappe framework
-(see [Bench Procfile reference](https://frappeframework.com/docs/v14/user/en/bench/resources/bench-procfile)).
+(see [Orbit Solution documentation](https://docs.orbitsolution.site/)).
 
 - The `bench` image only sets up the CLI tool.
 - The other images (`custom`, `layered`, and `production`) go further — enabling a nearly **plug-and-play** setup for ERPNext and custom apps.

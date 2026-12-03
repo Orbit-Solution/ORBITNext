@@ -16,18 +16,69 @@
 
   /* ── 1. Immediate theme attribute (runs before first paint) ── */
   var html = document.documentElement;
-  html.setAttribute("data-theme", "dark");
-  html.classList.add("orbit-theme");
+  var storageKey = "orbit-theme";
+  var theme = "dark";
+  try {
+    theme = localStorage.getItem(storageKey) === "light" ? "light" : "dark";
+  } catch (error) {
+    // Keep the default when browser storage is unavailable.
+  }
+
+  function applyTheme() {
+    html.setAttribute("data-theme", theme);
+    html.classList.add("orbit-theme");
+    if (document.body) {
+      document.body.setAttribute("data-theme", theme);
+      document.body.classList.add("orbit-theme");
+    }
+    var button = document.querySelector(".orbit-theme-toggle");
+    if (button) {
+      var next = theme === "dark" ? "light" : "dark";
+      button.setAttribute("aria-label", "Switch to " + next + " theme");
+      button.setAttribute("title", "Switch to " + next + " theme");
+      button.setAttribute("aria-pressed", String(theme === "light"));
+      button.querySelector(".orbit-theme-icon").textContent =
+        theme === "dark" ? "☀" : "☾";
+      button.querySelector(".orbit-theme-label").textContent =
+        next === "light" ? "Light" : "Dark";
+    }
+  }
+  applyTheme();
+
+  function injectThemeToggle() {
+    if (document.querySelector(".orbit-theme-toggle")) return;
+    var navbar =
+      document.querySelector(".navbar .container") ||
+      document.querySelector(".navbar");
+    if (!navbar) return;
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "orbit-theme-toggle";
+    button.innerHTML =
+      '<span class="orbit-theme-icon" aria-hidden="true"></span><span class="orbit-theme-label"></span>';
+    button.addEventListener("click", function () {
+      theme = theme === "dark" ? "light" : "dark";
+      try {
+        localStorage.setItem(storageKey, theme);
+      } catch (error) {
+        /* Storage is optional. */
+      }
+      applyTheme();
+    });
+    var item = document.createElement("div");
+    item.className = "orbit-theme-toggle-item";
+    item.appendChild(button);
+    navbar.appendChild(item);
+    applyTheme();
+  }
 
   /* ── 2. After DOM is ready ─────────────────────────────────── */
   function onReady() {
-    if (document.body) {
-      document.body.setAttribute("data-theme", "dark");
-      document.body.classList.add("orbit-theme");
-    }
+    applyTheme();
 
     patchTitle();
     injectNavbarBrand();
+    injectThemeToggle();
     injectSidebarBadge();
     injectBuiltListBadge();
     applyStatusBadgeIcons();
@@ -122,12 +173,18 @@
             if (node.nodeType === 1) replaceFrappeLogos(node);
           });
       });
+      injectThemeToggle();
+      if (
+        html.getAttribute("data-theme") !== theme ||
+        document.body.getAttribute("data-theme") !== theme
+      )
+        applyTheme();
     });
-    observer.observe(document.body, {
+    observer.observe(document.documentElement, {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["src"],
+      attributeFilter: ["src", "data-theme"],
     });
   }
 
@@ -140,10 +197,8 @@
     var badge = document.createElement("div");
     badge.className = "orbit-sidebar-badge";
     badge.style.cssText = [
-      "position: absolute",
-      "bottom: 16px",
-      "left: 50%",
-      "transform: translateX(-50%)",
+      "position: static",
+      "margin: 16px",
       "white-space: nowrap",
       "display: inline-flex",
       "align-items: center",
@@ -167,8 +222,6 @@
       'box-shadow:0 0 6px 2px rgba(25,85,253,0.5)"></span>' +
       "Orbit Solution";
 
-    /* Make sidebar relative so badge absolute-positioning works */
-    sidebar.style.position = "relative";
     sidebar.appendChild(badge);
   }
 

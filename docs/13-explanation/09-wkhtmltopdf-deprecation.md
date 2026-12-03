@@ -6,7 +6,7 @@ title: wkhtmltopdf Deprecation
 
 Frappe deprecated wkhtmltopdf in v16 and removes support in v17 in favor of
 Chromium. Frappe Docker is preparing for this transition while preserving
-compatibility with supported versions. See [Frappe PDF generation](https://docs.frappe.io/framework/user/en/printing/pdf-generation).
+compatibility with supported versions. See [Orbit Solution documentation](https://docs.orbitsolution.site/).
 
 ## Optional installation
 

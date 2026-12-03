@@ -8,7 +8,6 @@ def boot_session(bootinfo):
     bootinfo.app_name = "OrbitERPNext"
     bootinfo.app_title = "OrbitERPNext"
     bootinfo.app_logo_url = LOGO
-    bootinfo.desk_theme = "Dark"
 
     if hasattr(bootinfo, "apps_data") and isinstance(bootinfo.apps_data, dict):
         apps = bootinfo.apps_data.get("apps", [])

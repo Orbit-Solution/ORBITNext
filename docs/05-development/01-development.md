@@ -222,7 +222,7 @@ Note: If PostgreSQL is not required, the postgresql service / container can be s
 
 ### Set bench developer mode on the new site
 
-To develop a new app, the last step will be setting the site into developer mode. Documentation is available at [this link](https://frappe.io/docs/user/en/guides/app-development/how-enable-developer-mode-in-frappe).
+To develop a new app, the last step will be setting the site into developer mode. Documentation is available at [Orbit Solution documentation](https://docs.orbitsolution.site/).
 
 ```shell
 bench --site development.localhost set-config developer_mode 1

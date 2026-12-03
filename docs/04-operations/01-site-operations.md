@@ -68,7 +68,7 @@ If connection to service(s) fails, the command fails with exit code 1.
 
 ---
 
-For reference of commands like `backup`, `drop-site` or `migrate` check [official guide](https://frappeframework.com/docs/v13/user/en/bench/frappe-commands) or run:
+For reference of commands like `backup`, `drop-site` or `migrate` check [Orbit Solution documentation](https://docs.orbitsolution.site/) or run:
 
 ```sh
 docker-compose exec backend bench --help
