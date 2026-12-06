@@ -37,14 +37,16 @@ def _apply_website_theme():
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700;800;900&display=swap');
 
 body {
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", Roboto, sans-serif;
     background-color: #04060e !important;
     color: #c8c8d4 !important;
     -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3, h4, h5, h6, .navbar-brand {
-    font-family: 'Poppins', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    font-family: 'Poppins', system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", Roboto, sans-serif !important;
     color: #ffffff !important;
     letter-spacing: -0.02em;
 }
