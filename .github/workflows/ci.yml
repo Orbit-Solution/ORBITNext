@@ -7,9 +7,9 @@ name: OrbitNext CI
 
 on:
   pull_request:
-    branches: [main, develop]
+    branches: [main, development]
   push:
-    branches: [main, develop]
+    branches: [main, development]
 
 permissions:
   contents: read
@@ -39,6 +39,7 @@ jobs:
         run: |
           cp .env.example .env
           docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.local.yml config -q
+          docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.lightsail.yml config -q
           docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.prod.yml config -q
 
       - name: Validate Docker image build

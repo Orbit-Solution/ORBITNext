@@ -71,6 +71,10 @@ body {
     "Poppins", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     sans-serif;
   --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+  --text-xs: 13px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
 
   /* Radius */
   --radius-sm: 6px;
@@ -146,11 +150,13 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  font-size: 16px;
+  line-height: 1.55;
 }
 
 ::selection {
   background: rgba(25, 85, 253, 0.32) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 
 /* ── Headings ──────────────────────────────────────────────── */
@@ -196,7 +202,7 @@ h6,
 /* ── Navbar ────────────────────────────────────────────────── */
 
 .navbar {
-  background-color: rgba(4, 6, 14, 0.9) !important;
+  background-color: var(--orbit-bg-glass) !important;
   backdrop-filter: blur(16px) saturate(160%) !important;
   -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
   border-bottom: 1px solid var(--orbit-border-subtle) !important;
@@ -210,20 +216,20 @@ h6,
   font-family: var(--font-heading) !important;
   font-weight: 700 !important;
   font-size: 17px !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
   letter-spacing: -0.025em;
 }
 
 .navbar .navbar-nav .nav-link,
 .navbar .nav-item a {
   color: var(--orbit-text-muted) !important;
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 500;
   transition: color 0.15s ease;
 }
 .navbar .navbar-nav .nav-link:hover,
 .navbar .nav-item a:hover {
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 
 .navbar-toggler {
@@ -252,7 +258,7 @@ h6,
   margin: 1px 8px !important;
   padding: 7px 12px !important;
   color: var(--orbit-text-muted) !important;
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 500;
   transition:
     background-color 0.15s ease,
@@ -262,14 +268,14 @@ h6,
 .desk-sidebar .sidebar-item:hover,
 .desk-sidebar .standard-sidebar-item:hover {
   background-color: var(--orbit-bg-surface-hover) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 .desk-sidebar .sidebar-item.selected,
 .desk-sidebar .standard-sidebar-item.selected,
 .desk-sidebar .sidebar-item.active,
 .desk-sidebar .standard-sidebar-item.active {
   background-color: rgba(25, 85, 253, 0.14) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
   border-left: 2.5px solid var(--orbit-primary) !important;
   font-weight: 600 !important;
 }
@@ -278,7 +284,7 @@ h6,
 .desk-sidebar .sidebar-group-title,
 .desk-sidebar .module-link-group .module-category-title {
   color: var(--orbit-text-subtle) !important;
-  font-size: 10.5px !important;
+  font-size: 13px !important;
   font-weight: 700 !important;
   letter-spacing: 0.08em !important;
   text-transform: uppercase !important;
@@ -301,21 +307,21 @@ h6,
 }
 
 .page-title {
-  font-size: 20px !important;
+  font-size: 24px !important;
   font-weight: 700 !important;
 }
 
 /* Sub-title / breadcrumb */
 .page-head .breadcrumb,
 .breadcrumb-container {
-  font-size: 13px !important;
+  font-size: 15px !important;
   color: var(--orbit-text-subtle) !important;
 }
 .breadcrumb-item a {
   color: var(--orbit-text-muted) !important;
 }
 .breadcrumb-item a:hover {
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 
 /* ── Cards & Widgets ───────────────────────────────────────── */
@@ -350,7 +356,7 @@ h6,
 .number-widget-box .widget-head .widget-title,
 .link-widget-box .widget-head .widget-title {
   font-family: var(--font-heading) !important;
-  font-size: 13px !important;
+  font-size: 15px !important;
   font-weight: 600 !important;
   color: var(--orbit-text-muted) !important;
   text-transform: uppercase;
@@ -360,13 +366,13 @@ h6,
   font-family: var(--font-heading) !important;
   font-size: 32px !important;
   font-weight: 700 !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 
 /* Dashboard quick-links grid */
 .widget-group-title {
   font-family: var(--font-heading) !important;
-  font-size: 13px !important;
+  font-size: 15px !important;
   color: var(--orbit-text-muted) !important;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -402,7 +408,7 @@ h6,
 
 .modal-header .modal-title {
   font-family: var(--font-heading) !important;
-  font-size: 16px !important;
+  font-size: 18px !important;
   font-weight: 700 !important;
   color: var(--orbit-text-title) !important;
 }
@@ -424,11 +430,11 @@ select,
 .like-disabled-input,
 .input-with-feedback {
   background-color: var(--orbit-bg-control) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
   border: 1px solid var(--orbit-border-medium) !important;
   border-radius: var(--radius-md) !important;
   font-family: var(--font-stack) !important;
-  font-size: 14px !important;
+  font-size: 16px !important;
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease;
@@ -452,7 +458,7 @@ textarea::placeholder {
 .control-label,
 label {
   color: var(--orbit-text-muted) !important;
-  font-size: 12px !important;
+  font-size: 14px !important;
   font-weight: 600 !important;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -468,7 +474,7 @@ label {
 .help-box,
 .text-muted.small {
   color: var(--orbit-text-subtle) !important;
-  font-size: 12px !important;
+  font-size: 14px !important;
 }
 
 /* Rich text / quill */
@@ -484,8 +490,8 @@ label {
 }
 .ql-toolbar button:hover,
 .ql-toolbar .ql-picker-label:hover {
-  color: #ffffff !important;
-  fill: #ffffff !important;
+  color: var(--orbit-text-title) !important;
+  fill: var(--orbit-text-title) !important;
 }
 .ql-editor {
   border-radius: 0 0 var(--radius-md) var(--radius-md) !important;
@@ -507,14 +513,14 @@ label {
 .awesomplete > ul > li:hover,
 .awesomplete > ul > li[aria-selected="true"] {
   background-color: rgba(25, 85, 253, 0.15) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 
 /* ── Buttons ───────────────────────────────────────────────── */
 
 .btn {
   font-family: var(--font-stack) !important;
-  font-size: 13.5px !important;
+  font-size: 15px !important;
   font-weight: 600 !important;
   border-radius: var(--radius-md) !important;
   transition:
@@ -533,7 +539,7 @@ label {
 .primary-action {
   background-color: var(--orbit-primary) !important;
   border-color: var(--orbit-primary) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
   box-shadow: 0 2px 8px rgba(25, 85, 253, 0.4) !important;
 }
 .btn-primary:hover {
@@ -562,7 +568,7 @@ label {
 .icon-btn:hover {
   background-color: var(--orbit-bg-surface-hover) !important;
   border-color: var(--orbit-border-hover) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
   transform: translateY(-1px);
 }
 
@@ -575,7 +581,7 @@ label {
 .btn-danger:hover {
   background-color: rgba(255, 77, 106, 0.25) !important;
   border-color: var(--orbit-red) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 
 /* Success */
@@ -586,14 +592,14 @@ label {
 }
 .btn-success:hover {
   background-color: rgba(29, 219, 139, 0.25) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 
 /* ── Badges & Indicators ───────────────────────────────────── */
 
 .badge,
 .indicator-pill {
-  font-size: 11px !important;
+  font-size: 13px !important;
   font-weight: 600 !important;
   border-radius: 99px !important;
   padding: 3px 10px !important;
@@ -643,7 +649,7 @@ label {
   background-color: var(--orbit-bg-canvas) !important;
   color: var(--orbit-text-muted) !important;
   font-family: var(--font-heading) !important;
-  font-size: 11px !important;
+  font-size: 13px !important;
   font-weight: 700 !important;
   text-transform: uppercase !important;
   letter-spacing: 0.07em !important;
@@ -681,7 +687,7 @@ label {
 
 .dropdown-item {
   color: var(--orbit-text-body) !important;
-  font-size: 13.5px !important;
+  font-size: 15px !important;
   padding: 8px 16px !important;
   transition: background-color 0.1s ease;
 }
@@ -689,7 +695,7 @@ label {
 .dropdown-item:focus,
 .dropdown-item.active {
   background-color: rgba(25, 85, 253, 0.14) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 .dropdown-divider {
   border-top-color: var(--orbit-border-subtle) !important;
@@ -705,7 +711,7 @@ label {
   color: var(--orbit-text-muted) !important;
   border: none !important;
   border-bottom: 2px solid transparent !important;
-  font-size: 14px !important;
+  font-size: 16px !important;
   font-weight: 500 !important;
   padding: 10px 16px !important;
   border-radius: 0 !important;
@@ -714,11 +720,11 @@ label {
     border-color 0.15s ease;
 }
 .nav-tabs .nav-link:hover {
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
   border-bottom-color: var(--orbit-border-medium) !important;
 }
 .nav-tabs .nav-link.active {
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
   font-weight: 600 !important;
   border-bottom-color: var(--orbit-primary) !important;
   background: transparent !important;
@@ -750,7 +756,7 @@ a,
 a:hover,
 .link:hover,
 .btn-link:hover {
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
   text-decoration: underline;
 }
 
@@ -816,7 +822,7 @@ body.login-page::before {
 }
 
 .page-card.login-card {
-  background: rgba(11, 14, 26, 0.85) !important;
+  background: var(--orbit-bg-glass) !important;
   border: 1px solid var(--orbit-border-medium) !important;
   border-radius: var(--radius-xl) !important;
   box-shadow:
@@ -829,15 +835,15 @@ body.login-page::before {
 
 .page-card-head .page-title {
   font-family: var(--font-heading) !important;
-  font-size: 22px !important;
+  font-size: 26px !important;
   font-weight: 700 !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 
 /* Login divider */
 .login-divider {
   color: var(--orbit-text-subtle) !important;
-  font-size: 12px !important;
+  font-size: 14px !important;
 }
 
 /* ── Homepage / Workspace Cards ────────────────────────────── */
@@ -861,11 +867,11 @@ body.login-page::before {
 .module-card-wrapper .module-card .module-title {
   font-family: var(--font-heading) !important;
   font-weight: 600 !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 .module-card-wrapper .module-card .module-description {
   color: var(--orbit-text-muted) !important;
-  font-size: 12.5px !important;
+  font-size: 14px !important;
 }
 
 /* ── Shortcut chips / quick links ──────────────────────────── */
@@ -882,11 +888,11 @@ body.login-page::before {
 .shortcut-widget-box:hover {
   background-color: var(--orbit-bg-surface-hover) !important;
   border-color: var(--orbit-primary) !important;
-  color: #ffffff !important;
+  color: var(--orbit-text-title) !important;
 }
 .shortcut-widget-box .shortcut-widget-label {
   font-weight: 500;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 /* ── Gantt / Calendar ──────────────────────────────────────── */
@@ -895,7 +901,7 @@ body.login-page::before {
   fill: var(--orbit-primary) !important;
 }
 .gantt-container .bar-label {
-  fill: #ffffff !important;
+  fill: var(--orbit-text-title) !important;
 }
 .gantt-container .grid-background {
   fill: var(--orbit-bg-surface) !important;
@@ -944,7 +950,7 @@ body.login-page::before {
   background: rgba(25, 85, 253, 0.12);
   border: 1px solid rgba(25, 85, 253, 0.3);
   color: var(--orbit-cyan-alt);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -989,7 +995,7 @@ code,
   border-radius: var(--radius-sm) !important;
   color: var(--orbit-cyan-alt) !important;
   font-family: var(--font-mono) !important;
-  font-size: 13px !important;
+  font-size: 15px !important;
 }
 
 /* Activity timeline dots */
@@ -1008,5 +1014,173 @@ footer,
   border-top: 1px solid var(--orbit-border-subtle) !important;
   background-color: var(--orbit-bg-canvas) !important;
   color: var(--orbit-text-subtle) !important;
-  font-size: 12px !important;
+  font-size: 14px !important;
+}
+
+.orbit-builtlist-badge {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 16px auto;
+}
+
+.orbit-builtlist-badge img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+/* Readable navigation and content at the larger type scale. */
+.navbar-brand img,
+.header-logo img,
+img.header-logo,
+#header-logo img,
+img#header-logo,
+.page-card-head img,
+.app-logo img {
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.list-row,
+.grid-row,
+.dropdown-item,
+.desk-sidebar .sidebar-item,
+.desk-sidebar .standard-sidebar-item {
+  line-height: 1.5;
+}
+
+@media (max-width: 767px) {
+  .page-title {
+    font-size: 22px !important;
+  }
+  .navbar-brand img {
+    max-width: 170px;
+  }
+}
+
+/* Orbit appearance and responsive navigation */
+html[data-theme="light"],
+body[data-theme="light"] {
+  --orbit-bg-canvas: #f5f7fc;
+  --orbit-bg-surface: #ffffff;
+  --orbit-bg-surface-hover: #edf2fc;
+  --orbit-bg-surface-elevated: #ffffff;
+  --orbit-bg-control: #f7f9fd;
+  --orbit-bg-glass: rgba(255, 255, 255, 0.92);
+  --orbit-border-subtle: rgba(29, 45, 75, 0.12);
+  --orbit-border-medium: rgba(29, 45, 75, 0.2);
+  --orbit-border-hover: rgba(29, 45, 75, 0.3);
+  --orbit-text-title: #111b31;
+  --orbit-text-body: #34415a;
+  --orbit-text-muted: #52617a;
+  --orbit-text-subtle: #64748b;
+  --orbit-cyan-alt: #1554cb;
+  --orbit-green: #087b51;
+  --orbit-red: #be2543;
+  --orbit-accent-warm: #99500c;
+  --disabled-control-bg: #e9eef6;
+  --shadow-sm: 0 3px 12px rgba(25, 43, 76, 0.07);
+  --shadow-md: 0 10px 28px rgba(25, 43, 76, 0.12);
+  --shadow-lg: 0 20px 48px rgba(25, 43, 76, 0.18);
+  color-scheme: light;
+}
+
+/* Primary controls keep white text against the brand blue in either theme. */
+.btn-primary,
+.btn-primary:active,
+.btn-primary:focus,
+.action-btn.primary,
+.primary-action,
+::selection {
+  color: #fff !important;
+}
+.gantt-container .bar-label {
+  fill: #fff !important;
+}
+
+.orbit-theme-toggle-item {
+  display: flex;
+  align-items: center;
+  margin: 0 8px;
+}
+.orbit-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--orbit-border-medium);
+  border-radius: 10px;
+  background: var(--orbit-bg-surface);
+  color: var(--orbit-text-body);
+  font: 600 13px var(--font-stack);
+  cursor: pointer;
+}
+.orbit-theme-toggle:hover {
+  background: var(--orbit-bg-surface-hover);
+  color: var(--orbit-text-title);
+}
+.orbit-theme-toggle:focus-visible {
+  outline: 3px solid var(--orbit-primary);
+  outline-offset: 2px;
+}
+.orbit-theme-icon {
+  font-size: 19px;
+  line-height: 1;
+}
+
+html[data-theme="light"] body {
+  background-color: var(--orbit-bg-canvas) !important;
+  color: var(--orbit-text-body) !important;
+}
+html[data-theme="light"] h1,
+html[data-theme="light"] h2,
+html[data-theme="light"] h3,
+html[data-theme="light"] h4,
+html[data-theme="light"] h5,
+html[data-theme="light"] h6,
+html[data-theme="light"] .navbar-brand {
+  color: var(--orbit-text-title) !important;
+}
+
+@media (max-width: 767px) {
+  .orbit-theme-toggle-item {
+    margin: 0 4px;
+  }
+  .orbit-theme-toggle {
+    min-width: 38px;
+    padding: 0 8px;
+  }
+  .orbit-theme-label {
+    display: none;
+  }
+  .page-title {
+    font-size: 20px !important;
+  }
+  .modal-header,
+  .modal-body,
+  .modal-footer {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+  .layout-main,
+  .layout-main-section,
+  .page-container {
+    min-width: 0;
+  }
+  .datatable,
+  .result,
+  .frappe-list {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-theme-toggle,
+  .widget,
+  .module-card-wrapper .module-card {
+    transition: none !important;
+  }
 }

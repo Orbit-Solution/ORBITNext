@@ -1,0 +1,13 @@
+# ==============================================================================
+# Copyright (c) 2026 OrbitNext (Pvt) Ltd. All rights reserved.
+# Proprietary and confidential. Unauthorized copying or distribution is prohibited.
+# ==============================================================================
+
+# Production override for AWS Lightsail (or any VM with a host Nginx/Caddy SSL proxy).
+# Binds frontend only to localhost:8080 so the host reverse proxy handles ports 80/443.
+services:
+  frontend:
+    environment:
+      FRAPPE_SITE_NAME_HEADER: ${SITE_NAME:-frontend}
+    ports:
+      - "127.0.0.1:${HTTP_PUBLISH_PORT:-8080}:${NGINX_LISTEN_PORT:-8080}"
