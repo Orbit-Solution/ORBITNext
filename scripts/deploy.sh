@@ -60,7 +60,9 @@ echo "=== 4. Refreshing OrbitNext assets & running migrations ==="
   bench --site "$SITE" remove-from-installed-apps orbiterpnext_branding || true
 
 if ! "${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" list-apps | grep -qx "orbitnext"; then
-  "${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" install-app orbitnext
+  "${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" mariadb -e \
+    "DELETE FROM \`tabModule Def\` WHERE app_name = 'orbiterpnext_branding';" || true
+  "${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" install-app --force orbitnext
 fi
 
 "${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" migrate
