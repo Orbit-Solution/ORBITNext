@@ -1,188 +1,118 @@
-# OrbitNext ERP – Smart Cloud ERP & Business Management Software
+# OrbitNext
 
-![OrbitNext ERP](https://img.shields.io/badge/OrbitNext-ERP-2563EB?style=for-the-badge)
-![Cloud ERP](https://img.shields.io/badge/Cloud-ERP-0EA5E9?style=for-the-badge)
-![Business Management](https://img.shields.io/badge/Business-Management-16A34A?style=for-the-badge)
-
-**Simplify Operations. Automate Workflows. Accelerate Business Growth.**
-
-OrbitNext ERP is a modern, cloud-based Enterprise Resource Planning (ERP) solution by **Orbit Solution**, designed to help businesses streamline operations, automate workflows, manage resources and make data-driven decisions through a centralized platform.
-
-Built on the Frappe and ERPNext ecosystem, OrbitNext ERP brings essential business management tools together in one integrated system for startups, small and medium-sized businesses, and growing enterprises.
-
-## Official Links
-
-- **Access OrbitNext ERP:** https://erp.orbitsolution.site/
-- **Official Website:** https://www.orbitsolution.site/
-- **Organization:** https://github.com/Orbit-Solution
+Enterprise ERP platform built on **Frappe / ERPNext v16.55.0** with custom **OrbitNext** branding, dark theme, production Docker orchestration, and a modular `src/orbitnext/` architecture ready for enterprise extensions (such as OCR and AI workflows).
 
 ---
 
-## What is OrbitNext ERP?
+## Repository Structure
 
-OrbitNext ERP is an integrated business management platform designed to simplify complex business processes and improve operational efficiency.
-
-From financial management and inventory tracking to human resources, customer relationship management and business reporting, OrbitNext ERP provides a scalable foundation for digital business transformation.
-
-## Key Features
-
-### Accounting & Financial Management
-
-- General ledger and financial reporting
-- Accounts payable and receivable
-- Sales and purchase invoicing
-- Expense management
-- Budgeting and financial analytics
-
-### Inventory & Warehouse Management
-
-- Inventory tracking
-- Stock level management
-- Multiple warehouse management
-- Stock transfers and adjustments
-- Inventory valuation
-
-### Sales & Customer Relationship Management
-
-- Customer and lead management
-- Sales quotations and orders
-- Sales pipeline management
-- Customer relationship management (CRM)
-- Sales performance reporting
-
-### Human Resource Management
-
-- Employee management
-- Attendance and leave management
-- Payroll management
-- Employee records
-- HR workflows
-
-### Procurement & Supplier Management
-
-- Supplier management
-- Purchase orders
-- Material requests
-- Procurement workflows
-- Purchase analytics
-
-### Project & Task Management
-
-- Project planning
-- Task assignment and tracking
-- Timesheet management
-- Project cost monitoring
-- Team collaboration
-
-### Business Intelligence & Reporting
-
-- Interactive dashboards
-- Business performance insights
-- Custom reports
-- Financial analytics
-- Data-driven decision-making
-
-## Why Choose OrbitNext ERP?
-
-- **Centralized Platform:** Manage essential business operations from a single system.
-- **Cloud-Based Accessibility:** Access your ERP through a web browser.
-- **Scalable Architecture:** Support evolving business requirements.
-- **Business Automation:** Reduce repetitive manual processes.
-- **Customizable Workflows:** Adapt business processes to organizational needs.
-- **Role-Based Access:** Manage user permissions and access controls.
-- **Integrated Reporting:** Improve visibility across business departments.
-- **Modern Technology:** Built on the Frappe and ERPNext ecosystem.
-
-## Technology Stack
-
-| Technology       | Purpose                      |
-| ---------------- | ---------------------------- |
-| Frappe Framework | Application Framework        |
-| ERPNext          | Enterprise Resource Planning |
-| Python           | Backend Development          |
-| JavaScript       | Frontend Development         |
-| MariaDB          | Database Management          |
-| Redis            | Caching and Background Jobs  |
-| Docker           | Containerized Deployment     |
-| Nginx            | Web Server and Reverse Proxy |
-| AWS              | Cloud Infrastructure         |
-
-## Industries We Serve
-
-OrbitNext ERP is designed to support businesses across multiple industries:
-
-- Retail and Wholesale
-- Manufacturing
-- Information Technology
-- Professional Services
-- Distribution and Logistics
-- E-commerce
-- Trading Companies
-- Small and Medium Enterprises
-- Startups and Growing Businesses
-
-## ERP Software for Sri Lanka, Australia and Global Businesses
-
-OrbitNext ERP aims to help businesses in Sri Lanka, Australia and international markets embrace digital transformation through integrated enterprise resource planning, business automation and cloud-based management solutions.
-
-Whether you are managing a small business or scaling an enterprise, OrbitNext ERP provides a flexible foundation for managing your operations.
-
-## Getting Started
-
-Access the OrbitNext ERP platform:
-
-https://erp.orbitsolution.site/
-
-For business inquiries, ERP implementation, customization and technology solutions, visit our official website:
-
-https://www.orbitsolution.site/
-
-## About Orbit Solution
-
-Orbit Solution is a technology solutions provider focused on software development, web development, business automation, AI-powered solutions and digital transformation.
-
-Our goal is to help businesses improve efficiency and achieve sustainable growth through modern technology.
-
-## Search Keywords
-
-- OrbitNext ERP
-- Orbit Solution ERP
-- ERP Software Sri Lanka
-- ERP Software Australia
-- Cloud ERP Software
-- Enterprise Resource Planning Software
-- Business Management Software
-- ERP for Small Businesses
-- Accounting and Inventory Software
-- Cloud-Based Accounting Software
-- Human Resource Management Software
-- Business Automation Solutions
-- ERPNext Solutions
-- Frappe ERP Solutions
-- Digital Transformation Solutions
-- Integrated Business Management System
-
-## License & Attribution
-
-OrbitNext ERP is built on the Frappe and ERPNext ecosystem.
-
-Third-party software and components remain subject to their respective open-source licenses.
-
-- Frappe Framework: https://github.com/frappe/frappe
-- ERPNext: https://github.com/frappe/erpnext
+```text
+orbitnext/
+├── src/orbitnext/          # Unified OrbitNext Frappe app (branding, common, future features)
+│   ├── hooks.py            # Central Frappe hooks
+│   ├── modules.txt         # Registered Frappe modules
+│   ├── branding/           # Dark theme, logo, and site-branding hooks
+│   ├── common/             # Shared utilities
+│   └── public/             # Static CSS, JS, and SVG/PNG brand assets
+├── docker/                 # Production Dockerfile, Compose files (base, local, prod), Nginx
+├── scripts/                # Operational scripts (local-up, deploy, backup, restore, check_headers)
+├── docs/                   # OrbitNext architecture, local dev, production & feature guides
+├── .github/workflows/      # CI (headers, ruff lint, compose validation) & CD (AWS deploy)
+├── ocr_research.md         # Evaluation of free open-source & cloud OCR providers
+├── pyproject.toml          # Root Python package & Ruff configuration
+├── .env.example            # Environment variable template (copy to .env)
+└── Makefile                # Developer & operations shortcuts
+```
 
 ---
 
-## Connect With Us
+## Prerequisites
 
-**Orbit Solution**
-
-Website: https://www.orbitsolution.site/
-
-ERP Platform: https://erp.orbitsolution.site/
-
-GitHub: https://github.com/Orbit-Solution
+- **Docker** & **Docker Compose v2** (`docker compose`)
+- **Git**
+- **Python 3.11+** (optional, for local linting / header checks)
+- At least **4 GB RAM** allocated to Docker (6–8 GB recommended)
 
 ---
 
-**OrbitNext ERP – Empowering Businesses Through Intelligent Enterprise Solutions.**
+## Quick Start (Local Development)
+
+1. **Create your `.env` file:**
+   ```bash
+   cp .env.example .env
+   ```
+
+2. **Build and start the entire stack:**
+   ```bash
+   make up
+   ```
+   *(Or run `bash scripts/local-up.sh` directly.)*
+
+3. **Open OrbitNext in your browser:**
+   - URL: **http://localhost:8080**
+   - Username: `Administrator`
+   - Password: the `ADMIN_PASSWORD` value from your `.env`
+
+---
+
+## Everyday Commands (`Makefile`)
+
+| Command | Description |
+| :--- | :--- |
+| `make up` | Build image, start local stack, create site (first run), and apply OrbitNext branding |
+| `make down` | Stop containers while **preserving** database and site volumes |
+| `make kill` | Force-stop all OrbitNext containers and free port `8080` (or `PORT=<port> make kill`) |
+| `make clean` | Remove local trash (`__pycache__`, `*.pyc`, `.DS_Store`, caches) and prune dangling Docker images |
+| `make build` | Rebuild the `orbitnext/app:latest` Docker image |
+| `make ps` | Check status of all running containers |
+| `make logs` | Follow live `backend` (Gunicorn/Frappe) logs |
+| `make backup` | Run a local database + files backup |
+| `make headers` | Verify all source files contain the OrbitNext copyright header |
+| `make headers-fix` | Auto-prepend missing OrbitNext copyright headers |
+| `make lint` | Run header checks and Ruff linter |
+
+---
+
+## Production Deployment (Summary)
+
+1. Provision an Ubuntu server (e.g., AWS Lightsail / EC2) with Docker & Docker Compose v2.
+2. Clone this repository and create `.env` from `.env.example` with strong `DB_PASSWORD`, `ADMIN_PASSWORD`, `SITE_NAME`, `SITES_RULE`, and `LETSENCRYPT_EMAIL`.
+3. Point your domain's DNS `A` record to the server IP.
+4. Build and start with Traefik v3 automatic HTTPS:
+   ```bash
+   docker build -f docker/Dockerfile -t orbitnext/app:latest .
+   docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.prod.yml up -d
+   ```
+5. Create the production site (first time only):
+   ```bash
+   docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.prod.yml exec backend \
+     bench new-site "$SITE_NAME" \
+       --mariadb-user-host-login-scope='%' \
+       --db-root-username=root \
+       --db-root-password="$DB_PASSWORD" \
+       --admin-password="$ADMIN_PASSWORD" \
+       --install-app erpnext \
+       --install-app orbitnext \
+       --set-default
+   ```
+6. Subsequent updates run automatically on push to `main` via `.github/workflows/deploy.yml` (which SSHes into the server and runs `scripts/deploy.sh`).
+
+---
+
+## Documentation
+
+- [Architecture Guide](docs/architecture.md) — How containers, Nginx, Gunicorn, MariaDB, Redis, and `src/orbitnext/` work together.
+- [Local Development Guide](docs/local-development.md) — Detailed local setup, debugging, and asset rebuild workflows.
+- [Production Deployment Runbook](docs/production-deployment.md) — AWS setup, HTTPS, GitHub Secrets, backups, and restore procedures.
+- [Adding New Features](docs/adding-new-features.md) — How to add new modules inside `src/orbitnext/<feature>/`.
+- [OCR Provider Research](ocr_research.md) — Comparison of free open-source and cloud OCR engines for Phase 4.
+
+---
+
+## Code Header Policy
+
+Every source file carries the fixed OrbitNext copyright header. You never need to type it manually—run `make headers-fix` (or install `pre-commit`) and it is added automatically.
+
+---
+
+© 2026 **OrbitNext (Pvt) Ltd.** All rights reserved. Proprietary and confidential.

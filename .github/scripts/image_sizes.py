@@ -1,3 +1,8 @@
+# ==============================================================================
+# Copyright (c) 2026 OrbitNext (Pvt) Ltd. All rights reserved.
+# Proprietary and confidential. Unauthorized copying or distribution is prohibited.
+# ==============================================================================
+
 """Check image growth using registry metadata and successful main-run artifacts."""
 
 from __future__ import annotations
