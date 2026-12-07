@@ -15,7 +15,6 @@ def boot_session(bootinfo):
     bootinfo.app_name = BRAND_TITLE
     bootinfo.app_title = BRAND_TITLE
     bootinfo.app_logo_url = LOGO
-    bootinfo.desk_theme = "Dark"
 
     # Frappe v16 Apps screen & Desk dock payload (list of dicts)
     if hasattr(bootinfo, "app_data") and isinstance(bootinfo.app_data, list):

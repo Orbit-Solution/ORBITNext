@@ -26,7 +26,6 @@ def set_branding():
     _apply_system_settings()
     _apply_website_settings()
     _apply_navbar_settings()
-    _set_dark_theme_for_users()
 
     frappe.clear_cache()
 
@@ -38,14 +37,16 @@ def _apply_website_theme():
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700;800;900&display=swap');
 
 body {
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", Roboto, sans-serif;
     background-color: #04060e !important;
     color: #c8c8d4 !important;
     -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3, h4, h5, h6, .navbar-brand {
-    font-family: 'Poppins', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    font-family: 'Poppins', system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", Roboto, sans-serif !important;
     color: #ffffff !important;
     letter-spacing: -0.02em;
 }
@@ -120,17 +121,3 @@ def _apply_navbar_settings():
         nav.save(ignore_permissions=True)
     except Exception as exc:
         frappe.log_error(f"Navbar Settings error: {exc}", "OrbitNext Branding")
-
-
-def _set_dark_theme_for_users():
-    """Force 'Dark' desk theme for all enabled users who have not set a preference."""
-    try:
-        frappe.db.sql("""
-            UPDATE `tabUser`
-               SET desk_theme = 'Dark'
-             WHERE enabled = 1
-               AND (desk_theme IS NULL OR desk_theme IN ('Light', ''))
-        """)
-        frappe.db.commit()
-    except Exception as exc:
-        frappe.log_error(f"User desk_theme error: {exc}", "OrbitNext Branding")

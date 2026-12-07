@@ -32,7 +32,7 @@ ENV_MODE="${1:-prod}"
 if [ "$ENV_MODE" = "local" ]; then
   COMPOSE_FILE="docker/compose.local.yml"
 else
-  COMPOSE_FILE="docker/compose.prod.yml"
+  COMPOSE_FILE="${PROD_COMPOSE_FILE:-docker/compose.lightsail.yml}"
 fi
 
 COMPOSE_CMD=(docker compose --env-file .env -f docker/compose.base.yml -f "$COMPOSE_FILE")

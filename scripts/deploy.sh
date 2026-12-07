@@ -28,11 +28,16 @@ load_env() {
 }
 load_env
 
-COMPOSE_CMD=(docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.prod.yml)
+PROD_COMPOSE_FILE="${PROD_COMPOSE_FILE:-docker/compose.lightsail.yml}"
+COMPOSE_CMD=(docker compose --env-file .env -f docker/compose.base.yml -f "$PROD_COMPOSE_FILE")
 SITE="${SITE_NAME:?SITE_NAME must be set in .env}"
 
 echo "=== 1. Pre-deploy database & files backup ==="
-bash scripts/backup.sh
+if [ -n "$("${COMPOSE_CMD[@]}" ps -q --status running backend 2>/dev/null || true)" ]; then
+  bash scripts/backup.sh prod
+else
+  echo "Backend container is not currently running (first-time cutover); skipping pre-deploy backup."
+fi
 
 echo "=== 2. Building OrbitNext production Docker image ==="
 docker build \
@@ -40,7 +45,8 @@ docker build \
   -f docker/Dockerfile \
   -t "${ORBITNEXT_IMAGE:-orbitnext/app}:${ORBITNEXT_TAG:-latest}" .
 
-echo "=== 3. Updating application containers (preserving db & redis) ==="
+echo "=== 3. Ensuring full stack is up and updating application containers ==="
+"${COMPOSE_CMD[@]}" up -d
 "${COMPOSE_CMD[@]}" up -d --force-recreate \
   backend frontend websocket queue-short queue-long scheduler
 
@@ -54,7 +60,9 @@ echo "=== 4. Refreshing OrbitNext assets & running migrations ==="
   bench --site "$SITE" remove-from-installed-apps orbiterpnext_branding || true
 
 if ! "${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" list-apps | grep -qx "orbitnext"; then
-  "${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" install-app orbitnext
+  "${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" mariadb -e \
+    "DELETE FROM \`tabModule Def\` WHERE app_name = 'orbiterpnext_branding';" || true
+  "${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" install-app --force orbitnext
 fi
 
 "${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" migrate
