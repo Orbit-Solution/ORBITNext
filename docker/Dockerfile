@@ -22,6 +22,7 @@ RUN printf '__version__ = "0.1.0"\n' > apps/orbitnext/src/orbitnext/__init__.py 
         touch "apps/orbitnext/src/orbitnext/$mod_dir/__init__.py"; \
       fi; \
     done < apps/orbitnext/src/orbitnext/modules.txt && \
+    find apps/orbitnext/src/orbitnext -type d -path "*/doctype*" -exec touch "{}/__init__.py" \; && \
     ./env/bin/pip install --no-cache-dir -e apps/orbitnext
 
 RUN mkdir -p sites/assets && \

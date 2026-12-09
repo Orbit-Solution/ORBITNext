@@ -12,6 +12,14 @@ services:
       - traefik.http.routers.orbitnext-https.tls.certresolver=letsencrypt
       - traefik.http.routers.orbitnext-https.rule=${SITES_RULE:?SITES_RULE must be set in .env}
 
+  mcp:
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.orbitnext-mcp.loadbalancer.server.port=8001
+      - traefik.http.routers.orbitnext-mcp-https.entrypoints=websecure
+      - traefik.http.routers.orbitnext-mcp-https.tls.certresolver=letsencrypt
+      - traefik.http.routers.orbitnext-mcp-https.rule=(${SITES_RULE:?SITES_RULE must be set in .env}) && (PathPrefix(`/mcp`) || PathPrefix(`/.well-known/oauth-protected-resource`))
+
   proxy:
     image: traefik:v3.3
     restart: unless-stopped

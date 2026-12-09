@@ -31,11 +31,15 @@ load_env
 COMPOSE_CMD=(docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.local.yml)
 SITE="${SITE_NAME:-frontend}"
 
-echo "=== Building OrbitNext Docker image ==="
+echo "=== Building OrbitNext Docker images (app + mcp) ==="
 docker build \
   --build-arg "ERPNEXT_VERSION=${ERPNEXT_VERSION:-v16.55.0}" \
   -f docker/Dockerfile \
   -t "${ORBITNEXT_IMAGE:-orbitnext/app}:${ORBITNEXT_TAG:-latest}" .
+
+docker build \
+  -f docker/Dockerfile.mcp \
+  -t "${ORBITNEXT_MCP_IMAGE:-orbitnext/mcp}:${ORBITNEXT_TAG:-latest}" .
 
 echo "=== Starting OrbitNext local stack ==="
 "${COMPOSE_CMD[@]}" up -d
@@ -65,7 +69,7 @@ fi
 "${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" migrate
 "${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" clear-cache
 "${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" clear-website-cache
-"${COMPOSE_CMD[@]}" restart backend frontend websocket queue-short queue-long scheduler
+"${COMPOSE_CMD[@]}" restart backend frontend websocket queue-short queue-long scheduler mcp
 
-echo "=== OrbitNext is ready at http://localhost:${HTTP_PUBLISH_PORT:-8080} ==="
+echo "=== OrbitNext is ready at http://localhost:${HTTP_PUBLISH_PORT:-8080} (MCP: http://localhost:${MCP_PUBLISH_PORT:-8090}/mcp) ==="
 "${COMPOSE_CMD[@]}" ps
