@@ -32,6 +32,47 @@ OrbitNext includes a **Hybrid Model Context Protocol (MCP)** server enabling cli
 9. `create_draft_material_request(items, material_request_type="Purchase", schedule_date?, company?)`
 10. `create_lead(lead_name, company_name?, email_id?, mobile_no?, source?)`
 
+### AI ERP Customization, Analytics & Workflow Tools (`customization`, `analytics`, `workflow`)
+11. `get_doctype_schema(doctype)` / `list_custom_fields(doctype?, limit=50)`
+12. `add_custom_field(doctype, fieldname, label, fieldtype="Data", ..., dry_run=False)`
+13. `create_dashboard_chart(...)` / `create_number_card(...)`
+14. `create_approval_workflow(workflow_name, document_type, approver_role, dry_run=True)`
+
+### Additional Operational Modules (`sales_pos`, `hr`, `procurement`, `manufacturing`, `projects`)
+15. `list_sales_orders` / `create_draft_sales_order`
+16. `get_attendance_summary` / `list_leave_applications` / `create_leave_application`
+17. `list_open_purchase_orders` / `create_draft_purchase_order`
+18. `get_work_orders` / `create_draft_work_order`
+19. `list_projects` / `create_task`
+
+---
+
+## 2.5 Running the MCP Developer Portal (`portal/`)
+
+```bash
+cd portal
+cp .env.example .env   # Fill in VITE_SUPABASE_URL & VITE_SUPABASE_PUBLISHABLE_KEY
+npm install
+npm run dev            # Opens at http://localhost:5173
+```
+
+---
+
+## 2.6 Deploying Stripe Edge Functions (Supabase)
+
+```bash
+supabase secrets set \
+  STRIPE_SECRET_KEY=sk_live_... \
+  STRIPE_WEBHOOK_SECRET=whsec_... \
+  STRIPE_PRICE_STARTER=price_... \
+  STRIPE_PRICE_PRO=price_... \
+  STRIPE_PRICE_ENTERPRISE=price_... \
+  PORTAL_PUBLIC_URL=https://portal.orbitsolution.site
+
+supabase functions deploy create-checkout-session
+supabase functions deploy stripe-webhook --no-verify-jwt
+```
+
 ---
 
 ## 3. Activating a Client Subscription

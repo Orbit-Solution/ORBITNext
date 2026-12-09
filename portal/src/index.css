@@ -1,0 +1,14 @@
+/* ============================================================================
+ * Copyright (c) 2026 OrbitNext (Pvt) Ltd. All rights reserved.
+ * Proprietary and confidential. Unauthorized copying or distribution is prohibited.
+ * ============================================================================ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #04060e;
+  color: #e2e8f0;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}

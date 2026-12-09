@@ -24,7 +24,7 @@ BLOCK_HEADER = (
 
 HASH_EXTS = {".py", ".sh", ".yml", ".yaml", ".toml"}
 HASH_NAMES = {"Dockerfile", "Makefile"}
-BLOCK_EXTS = {".js", ".css"}
+BLOCK_EXTS = {".js", ".css", ".ts", ".tsx"}
 
 SKIP_DIRS = {
     ".git",

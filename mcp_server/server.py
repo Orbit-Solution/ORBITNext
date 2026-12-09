@@ -417,6 +417,199 @@ async def create_approval_workflow(
     )
 
 
+# --- Phase 3B: Sales & POS, HR, Procurement, Manufacturing & Projects Tools ---
+
+
+@mcp.tool()
+async def list_sales_orders(
+    company: str | None = None,
+    status: str | None = None,
+    limit: int = 20,
+) -> dict:
+    """List Sales Orders visible to the authenticated user."""
+    return await _invoke(
+        "list_sales_orders",
+        "orbitnext.mcp.operations.list_sales_orders",
+        scope="read",
+        module_key="sales_pos",
+        params={"company": company, "status": status, "limit": limit},
+    )
+
+
+@mcp.tool()
+async def create_draft_sales_order(
+    customer: str,
+    items: list[dict],
+    delivery_date: str | None = None,
+    company: str | None = None,
+) -> dict:
+    """Create a Draft Sales Order (docstatus=0) for human review & submission."""
+    return await _invoke(
+        "create_draft_sales_order",
+        "orbitnext.mcp.operations.create_draft_sales_order",
+        scope="draft",
+        module_key="sales_pos",
+        params={
+            "customer": customer,
+            "items": items,
+            "delivery_date": delivery_date,
+            "company": company,
+        },
+    )
+
+
+@mcp.tool()
+async def get_attendance_summary(days: int = 7, company: str | None = None) -> dict:
+    """Get employee attendance summary grouped by status for the past N days."""
+    return await _invoke(
+        "get_attendance_summary",
+        "orbitnext.mcp.operations.get_attendance_summary",
+        scope="read",
+        module_key="hr",
+        params={"days": days, "company": company},
+    )
+
+
+@mcp.tool()
+async def list_leave_applications(status: str = "Open", limit: int = 20) -> dict:
+    """List HR Leave Applications visible to the authenticated user."""
+    return await _invoke(
+        "list_leave_applications",
+        "orbitnext.mcp.operations.list_leave_applications",
+        scope="read",
+        module_key="hr",
+        params={"status": status, "limit": limit},
+    )
+
+
+@mcp.tool()
+async def create_leave_application(
+    employee: str,
+    leave_type: str,
+    from_date: str,
+    to_date: str,
+    description: str | None = None,
+) -> dict:
+    """Create a Draft Leave Application for manager approval."""
+    return await _invoke(
+        "create_leave_application",
+        "orbitnext.mcp.operations.create_leave_application",
+        scope="draft",
+        module_key="hr",
+        params={
+            "employee": employee,
+            "leave_type": leave_type,
+            "from_date": from_date,
+            "to_date": to_date,
+            "description": description,
+        },
+    )
+
+
+@mcp.tool()
+async def list_open_purchase_orders(company: str | None = None, limit: int = 20) -> dict:
+    """List open submitted Purchase Orders awaiting receipt or billing."""
+    return await _invoke(
+        "list_open_purchase_orders",
+        "orbitnext.mcp.operations.list_open_purchase_orders",
+        scope="read",
+        module_key="procurement",
+        params={"company": company, "limit": limit},
+    )
+
+
+@mcp.tool()
+async def create_draft_purchase_order(
+    supplier: str,
+    items: list[dict],
+    schedule_date: str | None = None,
+    company: str | None = None,
+) -> dict:
+    """Create a Draft Purchase Order (docstatus=0) for human review & submission."""
+    return await _invoke(
+        "create_draft_purchase_order",
+        "orbitnext.mcp.operations.create_draft_purchase_order",
+        scope="draft",
+        module_key="procurement",
+        params={
+            "supplier": supplier,
+            "items": items,
+            "schedule_date": schedule_date,
+            "company": company,
+        },
+    )
+
+
+@mcp.tool()
+async def get_work_orders(status: str | None = None, limit: int = 20) -> dict:
+    """List Manufacturing Work Orders and their production progress."""
+    return await _invoke(
+        "get_work_orders",
+        "orbitnext.mcp.operations.get_work_orders",
+        scope="read",
+        module_key="manufacturing",
+        params={"status": status, "limit": limit},
+    )
+
+
+@mcp.tool()
+async def create_draft_work_order(
+    production_item: str,
+    bom_no: str,
+    qty: float = 1,
+    company: str | None = None,
+) -> dict:
+    """Create a Draft Work Order (docstatus=0) for production planning review."""
+    return await _invoke(
+        "create_draft_work_order",
+        "orbitnext.mcp.operations.create_draft_work_order",
+        scope="draft",
+        module_key="manufacturing",
+        params={
+            "production_item": production_item,
+            "bom_no": bom_no,
+            "qty": qty,
+            "company": company,
+        },
+    )
+
+
+@mcp.tool()
+async def list_projects(status: str = "Open", limit: int = 20) -> dict:
+    """List Projects and their completion percentages."""
+    return await _invoke(
+        "list_projects",
+        "orbitnext.mcp.operations.list_projects",
+        scope="read",
+        module_key="projects",
+        params={"status": status, "limit": limit},
+    )
+
+
+@mcp.tool()
+async def create_task(
+    subject: str,
+    project: str | None = None,
+    priority: str = "Medium",
+    exp_end_date: str | None = None,
+    description: str | None = None,
+) -> dict:
+    """Create a new Project Task in OrbitNext."""
+    return await _invoke(
+        "create_task",
+        "orbitnext.mcp.operations.create_task",
+        scope="draft",
+        module_key="projects",
+        params={
+            "subject": subject,
+            "project": project,
+            "priority": priority,
+            "exp_end_date": exp_end_date,
+            "description": description,
+        },
+    )
+
+
 if __name__ == "__main__":
     mcp.run(
         transport="streamable-http",
