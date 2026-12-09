@@ -25,6 +25,7 @@ help:
 
 build:
 	docker build -f docker/Dockerfile -t orbitnext/app:latest .
+	docker build -f docker/Dockerfile.mcp -t orbitnext/mcp:latest .
 
 up:
 	bash scripts/local-up.sh
@@ -68,4 +69,4 @@ headers-fix:
 	python3 scripts/check_headers.py --fix
 
 lint: headers
-	ruff check src scripts
+	ruff check src mcp_server scripts

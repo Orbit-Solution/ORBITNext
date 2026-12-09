@@ -1,0 +1,24 @@
+# ==============================================================================
+# Copyright (c) 2026 OrbitNext (Pvt) Ltd. All rights reserved.
+# Proprietary and confidential. Unauthorized copying or distribution is prohibited.
+# ==============================================================================
+
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+RUN useradd -u 1000 -m orbitmcp
+
+COPY mcp_server/requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
+
+COPY --chown=orbitmcp:orbitmcp mcp_server /app
+
+USER orbitmcp
+
+EXPOSE 8001
+
+CMD ["python", "/app/server.py"]

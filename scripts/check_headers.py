@@ -39,7 +39,7 @@ SKIP_DIRS = {
 
 
 def expected_header(path: Path) -> str | None:
-    if path.name in HASH_NAMES or path.suffix in HASH_EXTS:
+    if path.name in HASH_NAMES or path.name.startswith("Dockerfile") or path.suffix in HASH_EXTS:
         return HASH_HEADER
     if path.suffix in BLOCK_EXTS:
         return BLOCK_HEADER

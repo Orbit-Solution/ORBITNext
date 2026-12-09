@@ -177,6 +177,25 @@ services:
       - bench
       - schedule
 
+  mcp:
+    image: ${ORBITNEXT_MCP_IMAGE:-orbitnext/mcp}:${ORBITNEXT_TAG:-latest}
+    pull_policy: ${PULL_POLICY:-never}
+    restart: ${RESTART_POLICY:-unless-stopped}
+    logging: *default_logging
+    networks:
+      - orbitnext_network
+    depends_on:
+      - backend
+      - redis-cache
+    environment:
+      ORBITNEXT_BACKEND_URL: http://backend:8000
+      SITE_NAME: ${SITE_NAME:-frontend}
+      ORBITNEXT_PUBLIC_URL: ${ORBITNEXT_PUBLIC_URL:-http://localhost:8080}
+      REDIS_CACHE_URL: redis://${REDIS_CACHE:-redis-cache:6379}
+      MCP_HOST: "0.0.0.0"
+      MCP_PORT: "8001"
+      MCP_RATE_LIMIT_PER_MIN: ${MCP_RATE_LIMIT_PER_MIN:-60}
+
 volumes:
   db-data:
   redis-queue-data:

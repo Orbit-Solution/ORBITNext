@@ -102,6 +102,7 @@ orbitnext/
 ## Documentation
 
 - [Architecture Guide](docs/architecture.md) — How containers, Nginx, Gunicorn, MariaDB, Redis, and `src/orbitnext/` work together.
+- [MCP Server Guide](docs/mcp-guide.md) — Subscription-based OrbitNext MCP setup, tools, RBAC, and client connection guide.
 - [Local Development Guide](docs/local-development.md) — Detailed local setup, debugging, and asset rebuild workflows.
 - [Production Deployment Runbook](docs/production-deployment.md) — AWS setup, HTTPS, GitHub Secrets, backups, and restore procedures.
 - [Adding New Features](docs/adding-new-features.md) — How to add new modules inside `src/orbitnext/<feature>/`.
