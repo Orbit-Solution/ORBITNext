@@ -18,12 +18,13 @@ async def call_frappe_method(
     auth_header: str,
     params: dict | None = None,
     http_method: str = "POST",
+    site_name: str | None = None,
 ) -> dict:
-    """Invoke a whitelisted Frappe method on backend:8000 using the caller's token."""
+    """Invoke a whitelisted Frappe method on backend:8000 for the target workspace site."""
     url = f"{MCPConfig.BACKEND_URL}/api/method/{method}"
     headers = {
         "Authorization": auth_header,
-        "Host": MCPConfig.SITE_NAME,
+        "Host": site_name or MCPConfig.SITE_NAME,
         "Accept": "application/json",
     }
 

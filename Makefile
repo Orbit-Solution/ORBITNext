@@ -7,7 +7,7 @@ COMPOSE_LOCAL := docker compose --env-file .env -f docker/compose.base.yml -f do
 COMPOSE_PROD  := docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.prod.yml
 PORT          ?= 8080
 
-.PHONY: help build up down kill clean logs ps backup headers headers-fix lint
+.PHONY: help build up down kill clean logs ps backup headers headers-fix lint test
 
 help:
 	@echo "OrbitNext Development & Operations Commands:"
@@ -22,6 +22,7 @@ help:
 	@echo "  make headers      Check OrbitNext copyright headers across repo"
 	@echo "  make headers-fix  Auto-prepend missing OrbitNext copyright headers"
 	@echo "  make lint         Run ruff linter and header checks"
+	@echo "  make test         Run automated pytest suite"
 
 build:
 	docker build -f docker/Dockerfile -t orbitnext/app:latest .
@@ -69,4 +70,7 @@ headers-fix:
 	python3 scripts/check_headers.py --fix
 
 lint: headers
-	ruff check src mcp_server scripts
+	ruff check src mcp_server scripts tests
+
+test:
+	pytest -v tests

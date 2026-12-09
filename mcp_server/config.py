@@ -16,3 +16,5 @@ class MCPConfig:
     RATE_LIMIT_PER_MIN: int = int(os.getenv("MCP_RATE_LIMIT_PER_MIN", "60"))
     ENTITLEMENT_CACHE_TTL: int = int(os.getenv("MCP_ENTITLEMENT_CACHE_TTL", "60"))
     REQUEST_TIMEOUT_SEC: float = float(os.getenv("MCP_REQUEST_TIMEOUT_SEC", "25"))
+    SUPABASE_URL: str = os.getenv("SUPABASE_URL", "").rstrip("/")
+    SUPABASE_SECRET_KEY: str = os.getenv("SUPABASE_SECRET_KEY", "")

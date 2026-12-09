@@ -92,6 +92,12 @@ def enforce_subscription(scope: str = "read", company: str | None = None) -> dic
             f"(current plan: {entitlement['plan']}).",
             frappe.PermissionError,
         )
+    if scope == "customize" and not entitlement["allow_draft_writes"]:
+        frappe.throw(
+            f"AI ERP customization via MCP requires OrbitNext AI Pro or Enterprise "
+            f"(current plan: {entitlement['plan']}).",
+            frappe.PermissionError,
+        )
     return entitlement
 
 

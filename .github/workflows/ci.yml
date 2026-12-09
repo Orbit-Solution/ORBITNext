@@ -32,8 +32,11 @@ jobs:
 
       - name: Lint Python with Ruff
         run: |
-          pip install ruff
-          ruff check src mcp_server scripts
+          pip install ruff pytest httpx redis
+          ruff check src mcp_server scripts tests
+
+      - name: Run automated pytest suite
+        run: pytest -v tests
 
       - name: Validate Docker Compose configs
         run: |

@@ -3,6 +3,8 @@
 # Proprietary and confidential. Unauthorized copying or distribution is prohibited.
 # ==============================================================================
 
+import time
+
 from auth import verify_and_meter
 from config import MCPConfig
 from fastmcp import FastMCP
@@ -10,13 +12,15 @@ from fastmcp.server.dependencies import get_http_headers
 from frappe_client import call_frappe_method
 from starlette.requests import Request
 from starlette.responses import JSONResponse
+from supabase_client import record_usage_log
 
 mcp = FastMCP(
     name="OrbitNext ERP MCP",
     instructions=(
-        "OrbitNext ERP AI Assistant. Always respect user permissions. "
-        "Write tools only create Draft documents (never submitted automatically); "
-        "always share the returned OrbitNext URL so the user can review and submit."
+        "OrbitNext ERP AI Assistant. Always respect user permissions and workspace module limits. "
+        "Write tools only create Draft documents (never auto-submitted); "
+        "customization tools support dry_run previews and create workflows inactive. "
+        "Always share the returned OrbitNext URL so the user can review and approve."
     ),
 )
 
@@ -26,11 +30,51 @@ def _current_auth_header() -> str | None:
     return headers.get("authorization") or headers.get("Authorization")
 
 
-async def _invoke(method: str, scope: str, params: dict | None = None) -> dict:
+async def _invoke(
+    tool_name: str,
+    method: str,
+    scope: str,
+    module_key: str,
+    params: dict | None = None,
+) -> dict:
+    started = time.perf_counter()
     auth_header = _current_auth_header()
-    await verify_and_meter(auth_header, scope=scope)
-    clean_params = {k: v for k, v in (params or {}).items() if v is not None}
-    return await call_frappe_method(method, auth_header=auth_header or "", params=clean_params)
+    entitlement = None
+    try:
+        entitlement = await verify_and_meter(auth_header, scope=scope, module_key=module_key)
+        clean_params = {k: v for k, v in (params or {}).items() if v is not None}
+        result = await call_frappe_method(
+            method,
+            auth_header=auth_header or "",
+            params=clean_params,
+            site_name=entitlement.get("site_name"),
+        )
+        elapsed_ms = int((time.perf_counter() - started) * 1000)
+        if entitlement.get("workspace_id"):
+            await record_usage_log(
+                workspace_id=entitlement["workspace_id"],
+                token_id=entitlement.get("token_id"),
+                tool_name=tool_name,
+                module_key=module_key,
+                scope=scope,
+                status="success",
+                latency_ms=elapsed_ms,
+            )
+        return result
+    except Exception as exc:
+        elapsed_ms = int((time.perf_counter() - started) * 1000)
+        if entitlement and entitlement.get("workspace_id"):
+            await record_usage_log(
+                workspace_id=entitlement["workspace_id"],
+                token_id=entitlement.get("token_id"),
+                tool_name=tool_name,
+                module_key=module_key,
+                scope=scope,
+                status="error",
+                latency_ms=elapsed_ms,
+                error_message=str(exc),
+            )
+        raise
 
 
 # --- Health & OAuth 2.1 Protected Resource Metadata (RFC 9728) ---
@@ -54,15 +98,17 @@ async def oauth_protected_resource(_request: Request) -> JSONResponse:
     )
 
 
-# --- Read-Only Tools (Starter, Pro, Enterprise) ---
+# --- Read-Only Tools (Starter, Pro, Enterprise, Beta) ---
 
 
 @mcp.tool()
 async def get_company_kpis(company: str | None = None, days: int = 30) -> dict:
     """Get invoiced revenue, open receivables, and open payables for the past N days."""
     return await _invoke(
+        "get_company_kpis",
         "orbitnext.mcp.finance.get_company_kpis",
         scope="read",
+        module_key="accounting",
         params={"company": company, "days": days},
     )
 
@@ -71,8 +117,10 @@ async def get_company_kpis(company: str | None = None, days: int = 30) -> dict:
 async def list_overdue_invoices(company: str | None = None, limit: int = 20) -> dict:
     """List submitted Sales Invoices past their due date with unpaid balances."""
     return await _invoke(
+        "list_overdue_invoices",
         "orbitnext.mcp.finance.list_overdue_invoices",
         scope="read",
+        module_key="accounting",
         params={"company": company, "limit": limit},
     )
 
@@ -86,8 +134,10 @@ async def check_stock_balance(
 ) -> dict:
     """Check current item stock quantities across warehouses, optionally filtering low stock."""
     return await _invoke(
+        "check_stock_balance",
         "orbitnext.mcp.inventory.check_stock_balance",
         scope="read",
+        module_key="inventory",
         params={
             "item_code": item_code,
             "warehouse": warehouse,
@@ -101,8 +151,10 @@ async def check_stock_balance(
 async def get_customer_summary(customer: str) -> dict:
     """Get a 360-degree summary of a customer: recent invoices, open orders, and balance."""
     return await _invoke(
+        "get_customer_summary",
         "orbitnext.mcp.crm.get_customer_summary",
         scope="read",
+        module_key="crm",
         params={"customer": customer},
     )
 
@@ -111,8 +163,10 @@ async def get_customer_summary(customer: str) -> dict:
 async def search_documents(doctype: str, query: str = "", limit: int = 15) -> dict:
     """Search allowed ERPNext DocTypes (Customer, Supplier, Item, Sales Invoice, etc.)."""
     return await _invoke(
+        "search_documents",
         "orbitnext.mcp.crm.search_documents",
         scope="read",
+        module_key="crm",
         params={"doctype": doctype, "query": query, "limit": limit},
     )
 
@@ -121,13 +175,15 @@ async def search_documents(doctype: str, query: str = "", limit: int = 15) -> di
 async def get_pending_approvals(limit: int = 20) -> dict:
     """List Draft Quotations, Purchase Invoices, and Material Requests awaiting human review."""
     return await _invoke(
+        "get_pending_approvals",
         "orbitnext.mcp.crm.get_pending_approvals",
         scope="read",
+        module_key="workflow",
         params={"limit": limit},
     )
 
 
-# --- Safe Draft-Only Write Tools (Pro & Enterprise Only) ---
+# --- Safe Draft-Only Write Tools (Pro, Enterprise, Beta Sandbox) ---
 
 
 @mcp.tool()
@@ -139,8 +195,10 @@ async def create_draft_quotation(
 ) -> dict:
     """Create a Draft Quotation (docstatus=0). Each item needs item_code and qty."""
     return await _invoke(
+        "create_draft_quotation",
         "orbitnext.mcp.crm.create_draft_quotation",
         scope="draft",
+        module_key="sales_pos",
         params={
             "customer": customer,
             "items": items,
@@ -160,8 +218,10 @@ async def create_draft_purchase_invoice(
 ) -> dict:
     """Create a Draft Purchase Invoice (docstatus=0) for human review & submission."""
     return await _invoke(
+        "create_draft_purchase_invoice",
         "orbitnext.mcp.finance.create_draft_purchase_invoice",
         scope="draft",
+        module_key="accounting",
         params={
             "supplier": supplier,
             "items": items,
@@ -181,8 +241,10 @@ async def create_draft_material_request(
 ) -> dict:
     """Create a Draft Material Request (docstatus=0) for low-stock or requested items."""
     return await _invoke(
+        "create_draft_material_request",
         "orbitnext.mcp.inventory.create_draft_material_request",
         scope="draft",
+        module_key="inventory",
         params={
             "items": items,
             "material_request_type": material_request_type,
@@ -202,14 +264,155 @@ async def create_lead(
 ) -> dict:
     """Create a new CRM Lead in OrbitNext."""
     return await _invoke(
+        "create_lead",
         "orbitnext.mcp.crm.create_lead",
         scope="draft",
+        module_key="crm",
         params={
             "lead_name": lead_name,
             "company_name": company_name,
             "email_id": email_id,
             "mobile_no": mobile_no,
             "source": source,
+        },
+    )
+
+
+# --- Phase 3A: AI ERP Customization, Analytics & Workflow Tools ---
+
+
+@mcp.tool()
+async def get_doctype_schema(doctype: str) -> dict:
+    """Inspect fields and metadata of an ERPNext DocType before adding custom fields."""
+    return await _invoke(
+        "get_doctype_schema",
+        "orbitnext.mcp.customization.get_doctype_schema",
+        scope="read",
+        module_key="customization",
+        params={"doctype": doctype},
+    )
+
+
+@mcp.tool()
+async def list_custom_fields(doctype: str | None = None, limit: int = 50) -> dict:
+    """List existing Custom Fields on OrbitNext, optionally filtered by DocType."""
+    return await _invoke(
+        "list_custom_fields",
+        "orbitnext.mcp.customization.list_custom_fields",
+        scope="read",
+        module_key="customization",
+        params={"doctype": doctype, "limit": limit},
+    )
+
+
+@mcp.tool()
+async def add_custom_field(
+    doctype: str,
+    fieldname: str,
+    label: str,
+    fieldtype: str = "Data",
+    insert_after: str | None = None,
+    options: str | None = None,
+    reqd: bool = False,
+    dry_run: bool = False,
+) -> dict:
+    """Add a custom_* field to an ERPNext DocType (protected DocTypes blocked; supports dry_run)."""
+    return await _invoke(
+        "add_custom_field",
+        "orbitnext.mcp.customization.add_custom_field",
+        scope="customize",
+        module_key="customization",
+        params={
+            "doctype": doctype,
+            "fieldname": fieldname,
+            "label": label,
+            "fieldtype": fieldtype,
+            "insert_after": insert_after,
+            "options": options,
+            "reqd": int(reqd),
+            "dry_run": int(dry_run),
+        },
+    )
+
+
+@mcp.tool()
+async def create_dashboard_chart(
+    chart_name: str,
+    document_type: str,
+    based_on: str = "creation",
+    chart_type: str = "Count",
+    timespan: str = "Last Month",
+    time_interval: str = "Weekly",
+    visual_type: str = "Line",
+    value_based_on: str | None = None,
+    dry_run: bool = False,
+) -> dict:
+    """Create a live KPI Dashboard Chart in OrbitNext (supports dry_run preview)."""
+    return await _invoke(
+        "create_dashboard_chart",
+        "orbitnext.mcp.customization.create_dashboard_chart",
+        scope="customize",
+        module_key="analytics",
+        params={
+            "chart_name": chart_name,
+            "document_type": document_type,
+            "based_on": based_on,
+            "chart_type": chart_type,
+            "timespan": timespan,
+            "time_interval": time_interval,
+            "visual_type": visual_type,
+            "value_based_on": value_based_on,
+            "dry_run": int(dry_run),
+        },
+    )
+
+
+@mcp.tool()
+async def create_number_card(
+    label: str,
+    document_type: str,
+    function: str = "Count",
+    aggregate_function_based_on: str | None = None,
+    filters_json: str = "[]",
+    dry_run: bool = False,
+) -> dict:
+    """Create a live KPI Number Card for OrbitNext dashboards (supports dry_run preview)."""
+    return await _invoke(
+        "create_number_card",
+        "orbitnext.mcp.customization.create_number_card",
+        scope="customize",
+        module_key="analytics",
+        params={
+            "label": label,
+            "document_type": document_type,
+            "function": function,
+            "aggregate_function_based_on": aggregate_function_based_on,
+            "filters_json": filters_json,
+            "dry_run": int(dry_run),
+        },
+    )
+
+
+@mcp.tool()
+async def create_approval_workflow(
+    workflow_name: str,
+    document_type: str,
+    approver_role: str = "Accounts Manager",
+    condition: str | None = None,
+    dry_run: bool = True,
+) -> dict:
+    """Create a safe Approval Workflow (dry_run=True by default; created inactive for review)."""
+    return await _invoke(
+        "create_approval_workflow",
+        "orbitnext.mcp.customization.create_approval_workflow",
+        scope="customize",
+        module_key="workflow",
+        params={
+            "workflow_name": workflow_name,
+            "document_type": document_type,
+            "approver_role": approver_role,
+            "condition": condition,
+            "dry_run": int(dry_run),
         },
     )
 
