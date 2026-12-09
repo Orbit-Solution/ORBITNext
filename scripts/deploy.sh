@@ -39,16 +39,20 @@ else
   echo "Backend container is not currently running (first-time cutover); skipping pre-deploy backup."
 fi
 
-echo "=== 2. Building OrbitNext production Docker image ==="
+echo "=== 2. Building OrbitNext production Docker images (app + mcp) ==="
 docker build \
   --build-arg "ERPNEXT_VERSION=${ERPNEXT_VERSION:-v16.55.0}" \
   -f docker/Dockerfile \
   -t "${ORBITNEXT_IMAGE:-orbitnext/app}:${ORBITNEXT_TAG:-latest}" .
 
+docker build \
+  -f docker/Dockerfile.mcp \
+  -t "${ORBITNEXT_MCP_IMAGE:-orbitnext/mcp}:${ORBITNEXT_TAG:-latest}" .
+
 echo "=== 3. Ensuring full stack is up and updating application containers ==="
 "${COMPOSE_CMD[@]}" up -d
 "${COMPOSE_CMD[@]}" up -d --force-recreate \
-  backend frontend websocket queue-short queue-long scheduler
+  backend frontend websocket queue-short queue-long scheduler mcp
 
 echo "=== 4. Refreshing OrbitNext assets & running migrations ==="
 "${COMPOSE_CMD[@]}" exec -T frontend \
@@ -70,7 +74,7 @@ fi
 "${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" clear-website-cache
 
 echo "=== 5. Restarting application services ==="
-"${COMPOSE_CMD[@]}" restart backend frontend websocket queue-short queue-long scheduler
+"${COMPOSE_CMD[@]}" restart backend frontend websocket queue-short queue-long scheduler mcp
 
 echo "=== 6. Deployment status ==="
 "${COMPOSE_CMD[@]}" ps

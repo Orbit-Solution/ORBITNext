@@ -32,8 +32,11 @@ jobs:
 
       - name: Lint Python with Ruff
         run: |
-          pip install ruff
-          ruff check src scripts
+          pip install ruff pytest httpx redis
+          ruff check src mcp_server scripts tests
+
+      - name: Run automated pytest suite
+        run: pytest -v tests
 
       - name: Validate Docker Compose configs
         run: |
@@ -42,5 +45,7 @@ jobs:
           docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.lightsail.yml config -q
           docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.prod.yml config -q
 
-      - name: Validate Docker image build
-        run: docker build -f docker/Dockerfile -t orbitnext:ci .
+      - name: Validate Docker image builds
+        run: |
+          docker build -f docker/Dockerfile -t orbitnext:ci .
+          docker build -f docker/Dockerfile.mcp -t orbitnext-mcp:ci .
