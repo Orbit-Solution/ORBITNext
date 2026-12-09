@@ -6,7 +6,7 @@
 # Local development & CI tooling
 ruff>=0.9.0
 pre-commit>=4.0.0
-pyyaml>=6.0.0
+pyyaml>=6.0.4
 pytest>=8.0.0
 httpx>=0.28.0
 redis>=5.2.0
