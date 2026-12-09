@@ -134,13 +134,21 @@ create policy "owners_manage_workspaces" on public.workspaces
 
 drop policy if exists "owners_manage_modules" on public.workspace_modules;
 create policy "owners_manage_modules" on public.workspace_modules
-  for all using (
+  for all
+  using (
+    exists (select 1 from public.workspaces w where w.id = workspace_modules.workspace_id and w.owner_id = auth.uid())
+  )
+  with check (
     exists (select 1 from public.workspaces w where w.id = workspace_modules.workspace_id and w.owner_id = auth.uid())
   );
 
 drop policy if exists "owners_manage_tokens" on public.mcp_tokens;
 create policy "owners_manage_tokens" on public.mcp_tokens
-  for all using (
+  for all
+  using (
+    exists (select 1 from public.workspaces w where w.id = mcp_tokens.workspace_id and w.owner_id = auth.uid())
+  )
+  with check (
     exists (select 1 from public.workspaces w where w.id = mcp_tokens.workspace_id and w.owner_id = auth.uid())
   );
 
@@ -149,6 +157,28 @@ create policy "owners_read_subscriptions" on public.subscriptions
   for select using (
     exists (select 1 from public.workspaces w where w.id = subscriptions.workspace_id and w.owner_id = auth.uid())
   );
+
+-- Auto-create a Free Beta subscription whenever a new workspace is created
+-- (runs as SECURITY DEFINER so users cannot spoof paid plans from the browser)
+create or replace function public.create_default_beta_subscription()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.subscriptions (
+    workspace_id, plan, status, monthly_call_limit, max_tokens,
+    max_workspaces, allow_production, allow_draft_writes, allow_customization
+  )
+  values (
+    new.id, 'beta_free', 'active', 1000, 3, 1, false, true, true
+  )
+  on conflict (workspace_id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_workspaces_default_sub on public.workspaces;
+create trigger trg_workspaces_default_sub
+  after insert on public.workspaces
+  for each row execute function public.create_default_beta_subscription();
 
 drop policy if exists "owners_read_usage_logs" on public.mcp_usage_logs;
 create policy "owners_read_usage_logs" on public.mcp_usage_logs
