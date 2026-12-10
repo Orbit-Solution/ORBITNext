@@ -111,6 +111,7 @@ services:
       GUNICORN_WORKERS: ${GUNICORN_WORKERS:-2}
       GUNICORN_THREADS: ${GUNICORN_THREADS:-4}
       GUNICORN_TIMEOUT: ${GUNICORN_TIMEOUT:-120}
+      MCP_PORTAL_URL: ${MCP_PORTAL_URL:-/portal/}
 
   frontend:
     <<: *orbitnext_image
@@ -197,6 +198,19 @@ services:
       MCP_RATE_LIMIT_PER_MIN: ${MCP_RATE_LIMIT_PER_MIN:-60}
       SUPABASE_URL: ${SUPABASE_URL:-}
       SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:-}
+
+  portal:
+    image: ${ORBITNEXT_PORTAL_IMAGE:-orbitnext/portal}:${ORBITNEXT_TAG:-latest}
+    pull_policy: ${PULL_POLICY:-never}
+    restart: ${RESTART_POLICY:-unless-stopped}
+    logging: *default_logging
+    networks:
+      - orbitnext_network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/ >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
 volumes:
   db-data:

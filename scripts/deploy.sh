@@ -39,7 +39,7 @@ else
   echo "Backend container is not currently running (first-time cutover); skipping pre-deploy backup."
 fi
 
-echo "=== 2. Building OrbitNext production Docker images (app + mcp) ==="
+echo "=== 2. Building OrbitNext production Docker images (app + mcp + portal) ==="
 docker build \
   --build-arg "ERPNEXT_VERSION=${ERPNEXT_VERSION:-v16.55.0}" \
   -f docker/Dockerfile \
@@ -49,10 +49,18 @@ docker build \
   -f docker/Dockerfile.mcp \
   -t "${ORBITNEXT_MCP_IMAGE:-orbitnext/mcp}:${ORBITNEXT_TAG:-latest}" .
 
+docker build \
+  --build-arg "VITE_SUPABASE_URL=${SUPABASE_URL:-}" \
+  --build-arg "VITE_SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY:-}" \
+  --build-arg "VITE_MCP_PUBLIC_URL=${ORBITNEXT_PUBLIC_URL:-https://erp.orbitsolution.site}/mcp" \
+  --build-arg "VITE_BASE_PATH=${PORTAL_BASE_PATH:-/portal/}" \
+  -f docker/Dockerfile.portal \
+  -t "${ORBITNEXT_PORTAL_IMAGE:-orbitnext/portal}:${ORBITNEXT_TAG:-latest}" .
+
 echo "=== 3. Ensuring full stack is up and updating application containers ==="
 "${COMPOSE_CMD[@]}" up -d
 "${COMPOSE_CMD[@]}" up -d --force-recreate \
-  backend frontend websocket queue-short queue-long scheduler mcp
+  backend frontend websocket queue-short queue-long scheduler mcp portal
 
 echo "=== 4. Refreshing OrbitNext assets & running migrations ==="
 "${COMPOSE_CMD[@]}" exec -T frontend \
@@ -74,7 +82,7 @@ fi
 "${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" clear-website-cache
 
 echo "=== 5. Restarting application services ==="
-"${COMPOSE_CMD[@]}" restart backend frontend websocket queue-short queue-long scheduler mcp
+"${COMPOSE_CMD[@]}" restart backend frontend websocket queue-short queue-long scheduler mcp portal
 
 echo "=== 6. Deployment status ==="
 "${COMPOSE_CMD[@]}" ps

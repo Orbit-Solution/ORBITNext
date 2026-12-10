@@ -31,7 +31,7 @@ load_env
 COMPOSE_CMD=(docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.local.yml)
 SITE="${SITE_NAME:-frontend}"
 
-echo "=== Building OrbitNext Docker images (app + mcp) ==="
+echo "=== Building OrbitNext Docker images (app + mcp + portal) ==="
 docker build \
   --build-arg "ERPNEXT_VERSION=${ERPNEXT_VERSION:-v16.55.0}" \
   -f docker/Dockerfile \
@@ -40,6 +40,14 @@ docker build \
 docker build \
   -f docker/Dockerfile.mcp \
   -t "${ORBITNEXT_MCP_IMAGE:-orbitnext/mcp}:${ORBITNEXT_TAG:-latest}" .
+
+docker build \
+  --build-arg "VITE_SUPABASE_URL=${SUPABASE_URL:-}" \
+  --build-arg "VITE_SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY:-}" \
+  --build-arg "VITE_MCP_PUBLIC_URL=http://localhost:${MCP_PUBLISH_PORT:-8090}/mcp" \
+  --build-arg "VITE_BASE_PATH=${PORTAL_BASE_PATH:-/}" \
+  -f docker/Dockerfile.portal \
+  -t "${ORBITNEXT_PORTAL_IMAGE:-orbitnext/portal}:${ORBITNEXT_TAG:-latest}" .
 
 echo "=== Starting OrbitNext local stack ==="
 "${COMPOSE_CMD[@]}" up -d
@@ -69,7 +77,7 @@ fi
 "${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" migrate
 "${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" clear-cache
 "${COMPOSE_CMD[@]}" exec -T backend bench --site "$SITE" clear-website-cache
-"${COMPOSE_CMD[@]}" restart backend frontend websocket queue-short queue-long scheduler mcp
+"${COMPOSE_CMD[@]}" restart backend frontend websocket queue-short queue-long scheduler mcp portal
 
-echo "=== OrbitNext is ready at http://localhost:${HTTP_PUBLISH_PORT:-8080} (MCP: http://localhost:${MCP_PUBLISH_PORT:-8090}/mcp) ==="
+echo "=== OrbitNext is ready at http://localhost:${HTTP_PUBLISH_PORT:-8080} (MCP: http://localhost:${MCP_PUBLISH_PORT:-8090}/mcp | Portal: http://localhost:${PORTAL_PUBLISH_PORT:-8095}) ==="
 "${COMPOSE_CMD[@]}" ps

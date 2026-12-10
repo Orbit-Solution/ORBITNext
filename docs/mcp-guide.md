@@ -114,3 +114,35 @@ location = /.well-known/oauth-protected-resource {
 }
 ```
 Reload Nginx (`sudo nginx -t && sudo systemctl reload nginx`), and clients can connect using **`https://erp.orbitsolution.site/mcp`**.
+
+
+---
+
+## 5. Hosting the MCP Developer Portal on Lightsail (`/portal/`)
+
+The React + Supabase MCP Developer Portal (`portal/`) is packaged as a lightweight Nginx Alpine container (`docker/Dockerfile.portal`, ~15 MB RAM) and deployed automatically by `scripts/deploy.sh` on `127.0.0.1:8095`.
+
+### Lightsail `.env` Variables
+```dotenv
+SUPABASE_PUBLISHABLE_KEY=<your-sb_publishable_key>
+PORTAL_PUBLISH_PORT=8095
+PORTAL_BASE_PATH=/portal/
+MCP_PORTAL_URL=/portal/
+```
+
+### Lightsail Nginx Route (`/etc/nginx/sites-available/erp.orbitsolution.site`)
+```nginx
+location = /portal {
+    return 301 /portal/;
+}
+
+location /portal/ {
+    proxy_pass http://127.0.0.1:8095/;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+Reload Nginx (`sudo nginx -t && sudo systemctl reload nginx`), whitelist `https://erp.orbitsolution.site/portal/**` in Supabase Auth Redirect URLs, and click the **"MCP Portal"** button in the OrbitNext ERP navbar or App Chooser.
