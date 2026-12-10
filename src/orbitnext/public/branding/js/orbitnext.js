@@ -66,6 +66,36 @@
     applyTheme();
   }
 
+  function injectMcpPortalLink() {
+    if (document.querySelector(".orbit-mcp-portal-link")) return;
+    var navbar =
+      document.querySelector(".navbar .container") ||
+      document.querySelector(".navbar");
+    if (!navbar) return;
+    var portalUrl =
+      (window.frappe &&
+        window.frappe.boot &&
+        window.frappe.boot.orbitnext_mcp_portal_url) ||
+      "/portal/";
+    var link = document.createElement("a");
+    link.href = portalUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.className = "orbit-mcp-portal-link";
+    link.title = "Open OrbitNext MCP Developer Portal";
+    link.innerHTML =
+      '<span class="orbit-mcp-dot" aria-hidden="true"></span><span>MCP Portal</span>';
+    var item = document.createElement("div");
+    item.className = "orbit-mcp-portal-item";
+    item.appendChild(link);
+    var toggleItem = navbar.querySelector(".orbit-theme-toggle-item");
+    if (toggleItem) {
+      navbar.insertBefore(item, toggleItem);
+    } else {
+      navbar.appendChild(item);
+    }
+  }
+
   function patchTitle() {
     if (document.title && document.title.indexOf("ERPNext") !== -1) {
       document.title = document.title.replace(/ERPNext/g, BRAND_TITLE);
@@ -216,6 +246,7 @@
         }
       });
       injectThemeToggle();
+      injectMcpPortalLink();
       replaceErpnextLabels();
       if (
         html.getAttribute("data-theme") !== theme ||
@@ -237,6 +268,7 @@
     patchTitle();
     injectNavbarBrand();
     injectThemeToggle();
+    injectMcpPortalLink();
     injectSidebarBadge();
     injectBuiltListBadge();
     applyStatusBadgeIcons();

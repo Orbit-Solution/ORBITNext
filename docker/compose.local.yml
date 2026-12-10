@@ -14,6 +14,10 @@ services:
     ports:
       - "127.0.0.1:${MCP_PUBLISH_PORT:-8090}:8001"
 
+  portal:
+    ports:
+      - "127.0.0.1:${PORTAL_PUBLISH_PORT:-8095}:80"
+
   create-site:
     image: ${ORBITNEXT_IMAGE:-orbitnext/app}:${ORBITNEXT_TAG:-latest}
     pull_policy: ${PULL_POLICY:-never}
