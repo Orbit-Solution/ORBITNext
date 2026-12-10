@@ -1184,3 +1184,53 @@ html[data-theme="light"] .navbar-brand {
     transition: none !important;
   }
 }
+
+/* ── OrbitNext MCP Portal Navbar Pill ───────────────────────── */
+.orbit-mcp-portal-item {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+}
+
+.orbit-mcp-portal-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: none !important;
+  color: #e2e8f0 !important;
+  background: linear-gradient(135deg, rgba(25, 85, 253, 0.25), rgba(50, 215, 254, 0.18));
+  border: 1px solid rgba(50, 215, 254, 0.4);
+  transition: all 0.18s ease;
+}
+
+.orbit-mcp-portal-link:hover {
+  color: #ffffff !important;
+  background: linear-gradient(135deg, rgba(25, 85, 253, 0.45), rgba(50, 215, 254, 0.3));
+  border-color: rgba(50, 215, 254, 0.75);
+  transform: translateY(-1px);
+}
+
+.orbit-mcp-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #32d7fe;
+  box-shadow: 0 0 8px rgba(50, 215, 254, 0.8);
+}
+
+[data-theme="light"] .orbit-mcp-portal-link {
+  color: #1955fd !important;
+  background: rgba(25, 85, 253, 0.08);
+  border-color: rgba(25, 85, 253, 0.35);
+}
+
+[data-theme="light"] .orbit-mcp-portal-link:hover {
+  color: #ffffff !important;
+  background: #1955fd;
+  border-color: #1955fd;
+}
