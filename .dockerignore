@@ -16,6 +16,7 @@ __pycache__
 *.pyc
 .venv
 venv
-node_modules
+**/node_modules
+**/dist
 ocr_research.md
 Makefile

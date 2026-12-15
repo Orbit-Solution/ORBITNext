@@ -9,9 +9,11 @@ import {
   Activity,
   ArrowRight,
   Blocks,
+  BookOpen,
   Check,
   Copy,
   CreditCard,
+  ExternalLink,
   Eye,
   EyeOff,
   KeyRound,
@@ -20,21 +22,31 @@ import {
   Lock,
   LogOut,
   Mail,
+  Menu,
   Moon,
+  PanelLeft,
   Play,
   Plug,
   Plus,
   RefreshCw,
+  RotateCw,
   Search,
   ShieldCheck,
   Sparkles,
   Sun,
   Terminal,
   Trash2,
+  X,
   Zap,
 } from "lucide-react";
 
+import { ConnectionsGuide } from "./components/ConnectionsGuide";
+import { OnboardingChecklist } from "./components/OnboardingChecklist";
+import { PlaygroundStudio } from "./components/PlaygroundStudio";
+import { PromptLibrary } from "./components/PromptLibrary";
+import { ScrollToTop } from "./components/ScrollToTop";
 import { ERP_MODULES, INDUSTRY_PRESETS, PLANS } from "./lib/presets";
+import type { PromptTemplate } from "./lib/prompts";
 import {
   generateOrbitToken,
   isSecretKeyMisconfigured,
@@ -44,9 +56,15 @@ import {
   supabase,
 } from "./lib/supabase";
 
-type TabKey = "dashboard" | "modules" | "tokens" | "connections" | "playground" | "billing";
+type TabKey =
+  | "dashboard"
+  | "modules"
+  | "tokens"
+  | "connections"
+  | "prompts"
+  | "playground"
+  | "billing";
 type ThemeMode = "dark" | "light";
-type ClientTab = "cursor" | "claude" | "vscode" | "http";
 
 interface Workspace {
   id: string;
@@ -114,38 +132,6 @@ const INDUSTRY_PROMPTS: Record<string, string> = {
     "Build an executive KPI dashboard showing monthly revenue, expenses, and cash flow.",
 };
 
-const PLAYGROUND_PRESETS = [
-  {
-    label: "List All 27 Tools",
-    method: "tools/list",
-    params: "{}",
-  },
-  {
-    label: "Sales Invoice Schema",
-    method: "tools/call",
-    params: JSON.stringify({ name: "get_doctype_schema", arguments: { doctype: "Sales Invoice" } }),
-  },
-  {
-    label: "Preview Custom Field",
-    method: "tools/call",
-    params: JSON.stringify({
-      name: "add_custom_field",
-      arguments: {
-        doctype: "Sales Invoice",
-        fieldname: "vehicle_plate_number",
-        label: "Vehicle Plate Number",
-        fieldtype: "Data",
-        dry_run: true,
-      },
-    }),
-  },
-  {
-    label: "Company KPIs",
-    method: "tools/call",
-    params: JSON.stringify({ name: "get_company_kpis", arguments: {} }),
-  },
-];
-
 function GoogleIcon({ className = "w-5 h-5" }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
@@ -181,7 +167,7 @@ function ThemeToggle({
       type="button"
       onClick={onToggle}
       aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/5 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 shadow-sm transition-all active:scale-95"
+      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-white/15 bg-white dark:bg-white/10 text-slate-800 dark:text-white hover:bg-slate-100 dark:hover:bg-white/15 shadow-sm transition-all active:scale-95"
     >
       {theme === "dark" ? (
         <>
@@ -198,16 +184,34 @@ function ThemeToggle({
   );
 }
 
+const VALID_TABS: TabKey[] = [
+  "dashboard",
+  "modules",
+  "tokens",
+  "connections",
+  "prompts",
+  "playground",
+  "billing",
+];
+
+function getInitialTabFromHash(): TabKey {
+  const raw = window.location.hash.replace(/^#/, "").trim() as TabKey;
+  return VALID_TABS.includes(raw) ? raw : "dashboard";
+}
+
 export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => {
+    const queryTheme = new URLSearchParams(window.location.search).get("theme");
+    if (queryTheme === "light" || queryTheme === "dark") return queryTheme;
     const saved = localStorage.getItem("orbitnext-theme");
-    if (saved === "light" || saved === "dark") return saved;
-    return "dark";
+    return saved === "light" ? "light" : "dark";
   });
 
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<TabKey>("dashboard");
+  const [tab, setTab] = useState<TabKey>(getInitialTabFromHash);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -239,18 +243,17 @@ export default function App() {
   const [tokLabel, setTokLabel] = useState("Claude Desktop");
   const [tokErpUser, setTokErpUser] = useState("");
   const [tokScopes, setTokScopes] = useState<string[]>(["read", "draft"]);
+  const [tokExpiryDays, setTokExpiryDays] = useState<number>(90);
   const [newlyCreatedToken, setNewlyCreatedToken] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Connections tab
-  const [clientTab, setClientTab] = useState<ClientTab>("cursor");
-
-  // Playground state
+  // Playground handoff state
   const [pgToken, setPgToken] = useState("");
-  const [pgMethod, setPgMethod] = useState("tools/list");
-  const [pgParams, setPgParams] = useState("{}");
-  const [pgOutput, setPgOutput] = useState("");
-  const [pgRunning, setPgRunning] = useState(false);
+  const [pgToolName, setPgToolName] = useState<string | undefined>(undefined);
+  const [pgToolArgs, setPgToolArgs] = useState<Record<string, unknown> | undefined>(undefined);
+  const [pgPromptHandoff, setPgPromptHandoff] = useState<{ id: number; text: string } | undefined>(
+    undefined,
+  );
 
   useEffect(() => {
     const root = document.documentElement;
@@ -263,12 +266,22 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    function onHashChange() {
+      const next = getInitialTabFromHash();
+      if (window.location.hash && VALID_TABS.includes(window.location.hash.slice(1) as TabKey)) {
+        setTab(next);
+      }
+    }
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  useEffect(() => {
     if (!supabase) {
       setLoading(false);
       return;
     }
 
-    // Surface OAuth redirect errors from either ?error=... or #error=...
     const searchParams = new URLSearchParams(window.location.search);
     const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
     const oauthErr =
@@ -307,8 +320,8 @@ export default function App() {
       setUser(session?.user ?? null);
       setTokErpUser(session?.user?.email || "");
       setLoading(false);
-      if (event === "SIGNED_IN" && (window.location.search || window.location.hash)) {
-        window.history.replaceState({}, "", window.location.pathname);
+      if (event === "SIGNED_IN" && (window.location.search || window.location.hash.includes("access_token"))) {
+        window.history.replaceState({}, "", `${window.location.pathname}#${getInitialTabFromHash()}`);
       }
     });
 
@@ -346,6 +359,23 @@ export default function App() {
     setTheme((prev) => (prev === "dark" ? "light" : "dark"));
   }
 
+  function navigateTab(next: TabKey) {
+    setTab(next);
+    setMobileMenuOpen(false);
+    if (window.location.hash !== `#${next}`) {
+      window.history.replaceState(null, "", `#${next}`);
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function handleTryPromptInPlayground(tpl: PromptTemplate) {
+    setPgToolName(tpl.playgroundTool);
+    setPgToolArgs(tpl.playgroundArgs);
+    setPgPromptHandoff({ id: Date.now(), text: tpl.prompt });
+    navigateTab("playground");
+    showToast(`Loaded "${tpl.title}" in MCP Playground`);
+  }
+
   async function loadWorkspaces() {
     if (!supabase || !user) return;
     const { data, error } = await supabase
@@ -378,7 +408,7 @@ export default function App() {
         .select("*")
         .eq("workspace_id", wsId)
         .order("created_at", { ascending: false })
-        .limit(30),
+        .limit(50),
     ]);
     setModules((modRes.data as WorkspaceModule[]) || []);
     setTokens((tokRes.data as McpToken[]) || []);
@@ -412,7 +442,7 @@ export default function App() {
     if (!data?.url) {
       setAuthMsg({
         type: "error",
-        text: "Supabase did not return a Google OAuth URL. Check Authentication → Providers → Google in your Supabase Dashboard.",
+        text: "Supabase did not return a Google OAuth URL. Check Authentication → Providers → Google.",
       });
       setGoogleBusy(false);
     }
@@ -549,36 +579,75 @@ export default function App() {
     showToast(`Applied ${activeWs.industry} module preset`);
   }
 
-  async function mintToken(e: FormEvent) {
-    e.preventDefault();
-    if (!supabase || !user || !activeWs || !tokLabel.trim()) {
-      showToast("Create or select a workspace first to generate MCP tokens.", "error");
-      return;
-    }
+  async function createTokenRecord(
+    label: string,
+    erpUser: string,
+    scopes: string[],
+    allowedModules: string[],
+    expiryDays: number,
+  ) {
+    if (!supabase || !user || !activeWs) return null;
     const { plaintext, prefix } = generateOrbitToken(activeWs.environment);
     const tokenHash = await sha256Hex(plaintext);
-    const enabledKeys = modules.filter((m) => m.enabled).map((m) => m.module_key);
-    const expires = new Date(Date.now() + 90 * 86400 * 1000).toISOString();
+    const expires =
+      expiryDays > 0 ? new Date(Date.now() + expiryDays * 86400 * 1000).toISOString() : null;
 
     const { error } = await supabase.from("mcp_tokens").insert({
       workspace_id: activeWs.id,
       created_by: user.id,
-      label: tokLabel.trim(),
+      label: label.trim(),
       token_prefix: prefix,
       token_hash: tokenHash,
-      mapped_erp_user: tokErpUser.trim() || user.email || "user@orbitnext.io",
-      allowed_modules: enabledKeys,
-      allowed_scopes: tokScopes,
+      mapped_erp_user: erpUser.trim() || user.email || "user@orbitnext.io",
+      allowed_modules: allowedModules,
+      allowed_scopes: scopes,
       expires_at: expires,
     });
     if (error) {
       showToast(`Failed to generate token: ${error.message}`, "error");
-      return;
+      return null;
     }
     setNewlyCreatedToken(plaintext);
     setPgToken(plaintext);
     await loadWorkspaceDetails(activeWs.id);
-    showToast("New MCP token generated");
+    return plaintext;
+  }
+
+  async function mintToken(e: FormEvent) {
+    e.preventDefault();
+    if (!activeWs || !tokLabel.trim()) {
+      showToast("Create or select a workspace first to generate MCP tokens.", "error");
+      return;
+    }
+    const enabledKeys = modules.filter((m) => m.enabled).map((m) => m.module_key);
+    const created = await createTokenRecord(
+      tokLabel,
+      tokErpUser,
+      tokScopes,
+      enabledKeys,
+      tokExpiryDays,
+    );
+    if (created) showToast("New MCP token generated");
+  }
+
+  async function rotateToken(old: McpToken) {
+    if (!supabase || !activeWs) return;
+    const { error } = await supabase
+      .from("mcp_tokens")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("id", old.id);
+    if (error) {
+      showToast(`Failed to revoke old token: ${error.message}`, "error");
+      return;
+    }
+    const created = await createTokenRecord(
+      `${old.label} (Rotated)`,
+      old.mapped_erp_user,
+      old.allowed_scopes,
+      old.allowed_modules,
+      tokExpiryDays,
+    );
+    if (created) showToast("Token rotated — copy your replacement token above");
   }
 
   async function revokeToken(id: string) {
@@ -593,6 +662,17 @@ export default function App() {
     }
     await loadWorkspaceDetails(activeWs.id);
     showToast("MCP token revoked");
+  }
+
+  async function deleteToken(id: string) {
+    if (!supabase || !activeWs) return;
+    const { error } = await supabase.from("mcp_tokens").delete().eq("id", id);
+    if (error) {
+      showToast(`Failed to remove token: ${error.message}`, "error");
+      return;
+    }
+    await loadWorkspaceDetails(activeWs.id);
+    showToast("MCP token removed permanently");
   }
 
   async function startStripeCheckout(planId: string) {
@@ -614,38 +694,9 @@ export default function App() {
     window.location.href = data.url;
   }
 
-  async function runPlayground() {
-    setPgRunning(true);
-    setPgOutput("");
-    try {
-      const parsed = JSON.parse(pgParams || "{}");
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-        Accept: "application/json, text/event-stream",
-      };
-      if (pgToken.trim()) {
-        headers.Authorization =
-          pgToken.startsWith("Bearer ") || pgToken.startsWith("token ")
-            ? pgToken.trim()
-            : `Bearer ${pgToken.trim()}`;
-      }
-      const resp = await fetch("/mcp", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: pgMethod, params: parsed }),
-      });
-      const text = await resp.text();
-      setPgOutput(`HTTP ${resp.status}\n\n${text}`);
-    } catch (err) {
-      setPgOutput(String(err));
-    } finally {
-      setPgRunning(false);
-    }
-  }
-
   if (!isSupabaseReady) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-orbit-canvas text-slate-900 dark:text-slate-100 bg-orbit-grid flex items-center justify-center p-6">
+      <div className="min-h-screen bg-slate-100 dark:bg-orbit-canvas text-slate-900 dark:text-slate-100 bg-orbit-grid flex items-center justify-center p-6">
         <div className="fixed top-5 right-5">
           <ThemeToggle theme={theme} onToggle={toggleTheme} />
         </div>
@@ -653,7 +704,7 @@ export default function App() {
           <h1 className="text-2xl font-bold mb-2 text-slate-900 dark:text-white">
             Orbit<span className="text-orbit-primary dark:text-orbit-cyan">Next</span> MCP Portal
           </h1>
-          <p className="text-slate-600 dark:text-slate-400 text-sm">
+          <p className="text-slate-700 dark:text-slate-300 text-sm">
             Set <code className="text-orbit-primary dark:text-orbit-cyan">VITE_SUPABASE_URL</code>{" "}
             and{" "}
             <code className="text-orbit-primary dark:text-orbit-cyan">
@@ -668,9 +719,9 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-orbit-canvas text-slate-700 dark:text-slate-300 bg-orbit-grid flex flex-col items-center justify-center gap-3">
+      <div className="min-h-screen bg-slate-100 dark:bg-orbit-canvas text-slate-800 dark:text-slate-200 bg-orbit-grid flex flex-col items-center justify-center gap-3">
         <Loader2 className="w-7 h-7 animate-spin text-orbit-primary dark:text-orbit-cyan" />
-        <span className="text-sm font-medium">Loading OrbitNext MCP Portal...</span>
+        <span className="text-sm font-semibold">Loading OrbitNext MCP Portal...</span>
       </div>
     );
   }
@@ -678,62 +729,72 @@ export default function App() {
   if (!user) {
     const previewModules = INDUSTRY_PRESETS[previewIndustry] || INDUSTRY_PRESETS.Other;
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-orbit-canvas text-slate-900 dark:text-slate-100 bg-orbit-grid relative overflow-hidden flex flex-col transition-colors duration-200">
-        {/* Ambient gradient blobs */}
+      <div className="min-h-screen bg-slate-100 dark:bg-orbit-canvas text-slate-900 dark:text-slate-100 bg-orbit-grid relative overflow-x-hidden flex flex-col transition-colors duration-200">
         <div className="pointer-events-none absolute -top-32 -left-32 w-96 h-96 rounded-full bg-blue-500/15 dark:bg-orbit-primary/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-cyan-400/15 dark:bg-orbit-cyan/15 blur-3xl" />
 
         {/* Top Navigation Bar */}
-        <header className="relative z-10 w-full max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
+        <header className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-orbit-primary to-orbit-cyan flex items-center justify-center text-white font-bold shadow-orbit-glow">
               O
             </div>
             <div>
-              <div className="text-lg font-bold leading-none">
+              <div className="text-lg font-bold leading-none text-slate-900 dark:text-white">
                 Orbit<span className="text-orbit-primary dark:text-orbit-cyan">Next</span>{" "}
-                <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-blue-100 dark:bg-orbit-primary/20 text-orbit-primary dark:text-orbit-glow align-middle">
+                <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-blue-100 dark:bg-orbit-primary/25 text-blue-800 dark:text-orbit-glow align-middle">
                   MCP
                 </span>
               </div>
-              <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+              <div className="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-0.5">
                 AI-Native ERP Infrastructure
               </div>
             </div>
           </div>
 
-          <ThemeToggle theme={theme} onToggle={toggleTheme} />
+          <div className="flex items-center gap-2.5">
+            <a
+              href="https://erp.orbitsolution.site"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-white/15 bg-white dark:bg-white/5 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 transition"
+            >
+              <span>OrbitNext ERP</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
+          </div>
         </header>
 
         {/* Main Split Hero + Auth Card */}
-        <div className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           {/* Left Interactive Showcase */}
-          <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 dark:bg-orbit-primary/15 text-orbit-primary dark:text-orbit-glow border border-blue-200/70 dark:border-orbit-primary/30">
+          <div className="lg:col-span-7 min-w-0 space-y-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-100/90 dark:bg-orbit-primary/20 text-blue-900 dark:text-orbit-glow border border-blue-200 dark:border-orbit-primary/30">
               <Sparkles className="w-3.5 h-3.5" />
               <span>Your Business. Your ERP. Your Rules.</span>
             </div>
 
-            <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight leading-tight text-slate-900 dark:text-white">
+            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight text-slate-900 dark:text-white">
               Customize your ERP with{" "}
-              <span className="bg-gradient-to-r from-orbit-primary to-orbit-cyan bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-orbit-primary to-cyan-600 dark:to-orbit-cyan bg-clip-text text-transparent">
                 natural language.
               </span>
             </h1>
 
-            <p className="text-base text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed">
-              Connect Claude, ChatGPT, Cursor, or VS Code to your dedicated OrbitNext ERP workspace
-              via the Model Context Protocol — with scoped tokens, module toggles, and Safe Mode
-              guardrails.
+            <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 max-w-xl leading-relaxed">
+              Connect Claude, ChatGPT, Cursor, VS Code, or Antigravity to your dedicated OrbitNext
+              ERP workspace via the Model Context Protocol — with scoped tokens, guided setup, and
+              Safe Mode guardrails.
             </p>
 
             {/* Interactive Industry Preview */}
-            <div className="rounded-2xl bg-white/80 dark:bg-orbit-surface/80 backdrop-blur border border-slate-200 dark:border-white/10 p-5 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+            <div className="rounded-2xl bg-white dark:bg-orbit-surface/90 backdrop-blur border border-slate-200 dark:border-white/10 p-5 shadow-sm space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                   Interactive Industry Preview
                 </span>
-                <span className="text-xs text-orbit-primary dark:text-orbit-cyan font-medium">
+                <span className="text-xs text-orbit-primary dark:text-orbit-cyan font-semibold">
                   {previewModules.length} modules auto-enabled
                 </span>
               </div>
@@ -748,10 +809,10 @@ export default function App() {
                         key={ind}
                         type="button"
                         onClick={() => setPreviewIndustry(ind)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                           selected
                             ? "bg-orbit-primary text-white shadow-sm scale-[1.02]"
-                            : "bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10"
+                            : "bg-slate-100 dark:bg-white/10 text-slate-800 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-white/15"
                         }`}
                       >
                         {ind}
@@ -760,31 +821,31 @@ export default function App() {
                   })}
               </div>
 
-              <div className="rounded-xl bg-slate-50 dark:bg-orbit-canvas border border-slate-200/80 dark:border-white/10 p-3.5 text-xs">
-                <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 mb-1.5 font-medium">
+              <div className="rounded-xl bg-slate-50 dark:bg-orbit-canvas border border-slate-200 dark:border-white/10 p-3.5 text-xs">
+                <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 mb-1.5 font-semibold">
                   <Terminal className="w-3.5 h-3.5 text-orbit-primary dark:text-orbit-cyan" />
                   <span>Example AI Agent Prompt ({previewIndustry})</span>
                 </div>
-                <p className="text-slate-800 dark:text-slate-200 italic leading-relaxed">
+                <p className="text-slate-900 dark:text-slate-100 italic leading-relaxed">
                   &ldquo;{INDUSTRY_PROMPTS[previewIndustry]}&rdquo;
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
               {[
                 { icon: ShieldCheck, title: "Safe Mode", desc: "Drafts only, zero silent deletes" },
                 { icon: KeyRound, title: "SHA-256 Tokens", desc: "Scoped per module & role" },
-                { icon: Zap, title: "27 Live Tools", desc: "11 modular ERP toolpacks" },
+                { icon: Zap, title: "27 Tools · 8 Prompts", desc: "11 modular ERP toolpacks" },
               ].map((item) => {
                 const Icon = item.icon;
                 return (
                   <div
                     key={item.title}
-                    className="rounded-xl bg-white/70 dark:bg-orbit-surface/60 border border-slate-200/80 dark:border-white/10 p-3"
+                    className="rounded-xl bg-white dark:bg-orbit-surface/80 border border-slate-200 dark:border-white/10 p-3.5 shadow-sm"
                   >
                     <Icon className="w-4 h-4 text-orbit-primary dark:text-orbit-cyan mb-1.5" />
-                    <div className="text-xs font-semibold text-slate-900 dark:text-white">
+                    <div className="text-xs font-bold text-slate-900 dark:text-white">
                       {item.title}
                     </div>
                     <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
@@ -797,10 +858,9 @@ export default function App() {
           </div>
 
           {/* Right Auth Card */}
-          <div className="lg:col-span-5">
-            <div className="w-full max-w-md mx-auto bg-white/95 dark:bg-orbit-surface/95 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-3xl p-7 sm:p-8 shadow-orbit-card">
-              {/* Interactive Sign In / Create Account Switcher */}
-              <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-orbit-canvas border border-slate-200/80 dark:border-white/10 mb-6">
+          <div className="lg:col-span-5 min-w-0 w-full">
+            <div className="w-full max-w-md mx-auto bg-white dark:bg-orbit-surface border border-slate-200 dark:border-white/10 rounded-3xl p-6 sm:p-8 shadow-orbit-card">
+              <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-orbit-canvas border border-slate-200 dark:border-white/10 mb-6">
                 {(["login", "signup"] as const).map((mode) => (
                   <button
                     key={mode}
@@ -809,10 +869,10 @@ export default function App() {
                       setAuthMode(mode);
                       setAuthMsg(null);
                     }}
-                    className={`py-2 text-xs font-semibold rounded-lg transition-all ${
+                    className={`py-2 text-xs font-bold rounded-lg transition-all ${
                       authMode === mode
                         ? "bg-white dark:bg-orbit-elevated text-slate-900 dark:text-white shadow-sm"
-                        : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                     }`}
                   >
                     {mode === "login" ? "Sign In" : "Create Account"}
@@ -831,31 +891,30 @@ export default function App() {
                 </p>
               </div>
 
-              {/* Email + Password Form */}
               <form onSubmit={(e) => void handleEmailSubmit(e)} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
                     Work Email
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Mail className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="email"
                       required
                       placeholder="founder@company.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-orbit-canvas border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orbit-primary/50 focus:border-orbit-primary transition"
+                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-orbit-canvas border border-slate-300 dark:border-white/15 text-slate-900 dark:text-white text-sm placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orbit-primary/50 focus:border-orbit-primary transition"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
                     Password
                   </label>
                   <div className="relative">
-                    <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Lock className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type={showPassword ? "text" : "password"}
                       required
@@ -863,13 +922,13 @@ export default function App() {
                       placeholder="Enter your password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-50 dark:bg-orbit-canvas border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orbit-primary/50 focus:border-orbit-primary transition"
+                      className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-50 dark:bg-orbit-canvas border border-slate-300 dark:border-white/15 text-slate-900 dark:text-white text-sm placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orbit-primary/50 focus:border-orbit-primary transition"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((s) => !s)}
                       aria-label={showPassword ? "Hide password" : "Show password"}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white transition"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -892,24 +951,22 @@ export default function App() {
                 </button>
               </form>
 
-              {/* Divider BELOW the 2 fields */}
               <div className="relative my-5">
                 <div className="absolute inset-0 flex items-center">
                   <div className="w-full border-t border-slate-200 dark:border-white/10" />
                 </div>
                 <div className="relative flex justify-center text-xs">
-                  <span className="px-3 bg-white dark:bg-orbit-surface text-slate-500 dark:text-slate-400 font-medium">
+                  <span className="px-3 bg-white dark:bg-orbit-surface text-slate-600 dark:text-slate-400 font-semibold">
                     or continue with
                   </span>
                 </div>
               </div>
 
-              {/* Google Sign-In Button at the BOTTOM with authentic Google icon */}
               <button
                 type="button"
                 disabled={googleBusy}
                 onClick={() => void signInWithGoogle()}
-                className="w-full py-2.5 px-4 rounded-xl bg-white dark:bg-orbit-elevated hover:bg-slate-50 dark:hover:bg-white/10 border border-slate-300 dark:border-white/15 text-slate-800 dark:text-white text-sm font-semibold flex items-center justify-center gap-3 shadow-sm transition-all active:scale-[0.99] disabled:opacity-60"
+                className="w-full py-2.5 px-4 rounded-xl bg-white dark:bg-orbit-elevated hover:bg-slate-50 dark:hover:bg-white/10 border border-slate-300 dark:border-white/15 text-slate-900 dark:text-white text-sm font-semibold flex items-center justify-center gap-3 shadow-sm transition-all active:scale-[0.99] disabled:opacity-60"
               >
                 {googleBusy ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -921,10 +978,10 @@ export default function App() {
 
               {authMsg && (
                 <div
-                  className={`mt-4 p-3 rounded-xl text-xs leading-relaxed border ${
+                  className={`mt-4 p-3 rounded-xl text-xs leading-relaxed border font-medium ${
                     authMsg.type === "error"
-                      ? "bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-500/40 text-rose-700 dark:text-rose-200"
-                      : "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-200"
+                      ? "bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-500/40 text-rose-800 dark:text-rose-200"
+                      : "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-200"
                   }`}
                 >
                   {authMsg.text}
@@ -933,6 +990,8 @@ export default function App() {
             </div>
           </div>
         </div>
+
+        <ScrollToTop />
       </div>
     );
   }
@@ -942,82 +1001,154 @@ export default function App() {
     { key: "modules", label: "ERP Modules", icon: Blocks },
     { key: "tokens", label: "MCP Tokens", icon: KeyRound },
     { key: "connections", label: "AI Connections", icon: Plug },
+    { key: "prompts", label: "Prompt Templates", icon: BookOpen },
     { key: "playground", label: "MCP Playground", icon: Play },
     { key: "billing", label: "Activity & Billing", icon: CreditCard },
   ];
 
   const enabledCount = modules.filter((m) => m.enabled).length;
   const activeTokensCount = tokens.filter((t) => !t.revoked_at).length;
+  const callLimit = subscription?.monthly_call_limit || 1000;
+  const callsUsed = logs.length;
+  const quotaPct = Math.min(100, Math.round((callsUsed / Math.max(callLimit, 1)) * 100));
+  const successCalls = logs.filter((l) => l.status === "success").length;
+  const successRate = callsUsed > 0 ? Math.round((successCalls / callsUsed) * 100) : 100;
+  const avgLatency =
+    callsUsed > 0
+      ? Math.round(logs.reduce((acc, l) => acc + (l.latency_ms || 0), 0) / callsUsed)
+      : 0;
+
   const filteredModules = ERP_MODULES.filter(
     (m) =>
       m.label.toLowerCase().includes(moduleSearch.toLowerCase()) ||
       m.description.toLowerCase().includes(moduleSearch.toLowerCase()),
   );
 
-  const clientConfigs: Record<ClientTab, { title: string; code: string }> = {
-    cursor: {
-      title: "Cursor (.cursor/mcp.json)",
-      code: JSON.stringify(
-        {
-          mcpServers: {
-            orbitnext: {
-              url: MCP_ENDPOINT,
-              headers: { Authorization: "Bearer <YOUR_ORBITNEXT_MCP_TOKEN>" },
-            },
-          },
-        },
-        null,
-        2,
-      ),
-    },
-    claude: {
-      title: "Claude Desktop (claude_desktop_config.json)",
-      code: JSON.stringify(
-        {
-          mcpServers: {
-            orbitnext: {
-              command: "npx",
-              args: [
-                "mcp-remote",
-                MCP_ENDPOINT,
-                "--header",
-                "Authorization: Bearer <YOUR_ORBITNEXT_MCP_TOKEN>",
-              ],
-            },
-          },
-        },
-        null,
-        2,
-      ),
-    },
-    vscode: {
-      title: "VS Code (.vscode/mcp.json)",
-      code: JSON.stringify(
-        {
-          servers: {
-            orbitnext: {
-              type: "http",
-              url: MCP_ENDPOINT,
-              headers: { Authorization: "Bearer <YOUR_ORBITNEXT_MCP_TOKEN>" },
-            },
-          },
-        },
-        null,
-        2,
-      ),
-    },
-    http: {
-      title: "cURL (Direct Streamable HTTP)",
-      code: `curl -X POST ${MCP_ENDPOINT} \\\n  -H "Content-Type: application/json" \\\n  -H "Accept: application/json, text/event-stream" \\\n  -H "Authorization: Bearer <YOUR_ORBITNEXT_MCP_TOKEN>" \\\n  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'`,
-    },
-  };
+  const sidebarContent = (isMobile: boolean) => (
+    <div className="flex flex-col justify-between h-full">
+      <div>
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-orbit-primary to-orbit-cyan flex items-center justify-center text-white text-sm font-bold shrink-0">
+              O
+            </div>
+            {(!sidebarCollapsed || isMobile) && (
+              <div className="text-lg font-bold text-slate-900 dark:text-white truncate">
+                Orbit<span className="text-orbit-primary dark:text-orbit-cyan">Next</span>{" "}
+                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                  MCP
+                </span>
+              </div>
+            )}
+          </div>
+          {isMobile && (
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="Close navigation menu"
+              className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
+        </div>
+
+        {workspaces.length > 0 && (!sidebarCollapsed || isMobile) && (
+          <div className="mb-5">
+            <label className="text-[11px] uppercase tracking-wider text-slate-600 dark:text-slate-400 block mb-1.5 font-bold">
+              Active Workspace
+            </label>
+            <select
+              value={activeWs?.id || ""}
+              onChange={(e) =>
+                setActiveWs(workspaces.find((w) => w.id === e.target.value) || null)
+              }
+              className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-orbit-canvas border border-slate-300 dark:border-white/15 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orbit-primary/40"
+            >
+              {workspaces.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name} ({w.environment})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <nav className="space-y-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = tab === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                title={item.label}
+                onClick={() => navigateTab(item.key)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+                  active
+                    ? "bg-blue-50 dark:bg-orbit-primary/25 text-blue-900 dark:text-white border border-blue-200 dark:border-orbit-primary/50 shadow-sm"
+                    : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white"
+                }`}
+              >
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${
+                    active
+                      ? "text-orbit-primary dark:text-orbit-cyan"
+                      : "text-slate-500 dark:text-slate-400"
+                  }`}
+                />
+                {(!sidebarCollapsed || isMobile) && <span className="truncate">{item.label}</span>}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      <div className="pt-4 border-t border-slate-200 dark:border-white/10 space-y-3">
+        {(!sidebarCollapsed || isMobile) && (
+          <a
+            href="https://erp.orbitsolution.site"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-blue-50 dark:bg-orbit-primary/15 border border-blue-200 dark:border-orbit-primary/30 text-xs font-semibold text-blue-900 dark:text-orbit-glow hover:bg-blue-100 dark:hover:bg-orbit-primary/25 transition"
+          >
+            <span>Open OrbitNext ERP</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+        )}
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-orbit-primary/25 text-orbit-primary dark:text-orbit-glow flex items-center justify-center text-xs font-bold uppercase shrink-0">
+            {(user.email || "U")[0]}
+          </div>
+          {(!sidebarCollapsed || isMobile) && (
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                {user.email}
+              </div>
+              <div className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                Connected
+              </div>
+            </div>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => void supabase?.auth.signOut()}
+          className="w-full flex items-center justify-center gap-2 py-2 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-xs font-semibold text-slate-800 dark:text-slate-200 transition"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          {(!sidebarCollapsed || isMobile) && <span>Sign Out</span>}
+        </button>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="min-h-screen flex bg-slate-50 dark:bg-orbit-canvas text-slate-900 dark:text-slate-100 transition-colors duration-200">
+    <div className="min-h-screen flex bg-slate-100 dark:bg-orbit-canvas text-slate-900 dark:text-slate-100 transition-colors duration-200">
       {/* Toast Notification */}
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-50 max-w-md px-4 py-2.5 rounded-xl text-xs font-semibold shadow-xl flex items-center gap-2 border ${
+          className={`fixed bottom-20 right-5 z-50 max-w-md px-4 py-2.5 rounded-xl text-xs font-semibold shadow-xl flex items-center gap-2 border ${
             toast.type === "error"
               ? "bg-rose-600 text-white border-rose-500"
               : "bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-transparent"
@@ -1032,112 +1163,76 @@ export default function App() {
         </div>
       )}
 
-      {/* Sidebar */}
-      <aside className="w-64 shrink-0 bg-white dark:bg-orbit-surface border-r border-slate-200 dark:border-white/10 p-5 flex flex-col justify-between">
-        <div>
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-orbit-primary to-orbit-cyan flex items-center justify-center text-white text-sm font-bold">
-                O
-              </div>
-              <div className="text-lg font-bold">
-                Orbit<span className="text-orbit-primary dark:text-orbit-cyan">Next</span>{" "}
-                <span className="text-[11px] font-medium text-slate-400">MCP</span>
-              </div>
-            </div>
-          </div>
+      {/* Mobile Drawer Backdrop */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm md:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
 
-          {workspaces.length > 0 && (
-            <div className="mb-5">
-              <label className="text-[11px] uppercase tracking-wider text-slate-500 block mb-1.5 font-semibold">
-                Active Workspace
-              </label>
-              <select
-                value={activeWs?.id || ""}
-                onChange={(e) =>
-                  setActiveWs(workspaces.find((w) => w.id === e.target.value) || null)
-                }
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-orbit-canvas border border-slate-200 dark:border-white/10 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-orbit-primary/40"
-              >
-                {workspaces.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.name} ({w.environment})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+      {/* Mobile Slide-Over Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-72 bg-white dark:bg-orbit-surface border-r border-slate-200 dark:border-white/10 p-5 transform transition-transform duration-200 md:hidden ${
+          mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        {sidebarContent(true)}
+      </aside>
 
-          <nav className="space-y-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = tab === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setTab(item.key)}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                    active
-                      ? "bg-blue-50 dark:bg-orbit-primary/20 text-orbit-primary dark:text-white border border-blue-200 dark:border-orbit-primary/40 shadow-sm"
-                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white"
-                  }`}
-                >
-                  <Icon
-                    className={`w-4 h-4 ${
-                      active ? "text-orbit-primary dark:text-orbit-cyan" : "text-slate-400"
-                    }`}
-                  />
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="pt-4 border-t border-slate-200 dark:border-white/10 space-y-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-orbit-primary/25 text-orbit-primary dark:text-orbit-glow flex items-center justify-center text-xs font-bold uppercase shrink-0">
-              {(user.email || "U")[0]}
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs font-semibold truncate">{user.email}</div>
-              <div className="text-[11px] text-emerald-600 dark:text-emerald-400">Connected</div>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => void supabase?.auth.signOut()}
-            className="w-full flex items-center justify-center gap-2 py-2 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-xs font-medium text-slate-700 dark:text-slate-300 transition"
-          >
-            <LogOut className="w-3.5 h-3.5" /> Sign Out
-          </button>
-        </div>
+      {/* Desktop Sidebar */}
+      <aside
+        className={`hidden md:flex flex-col shrink-0 bg-white dark:bg-orbit-surface border-r border-slate-200 dark:border-white/10 p-4 transition-all duration-200 sticky top-0 h-screen ${
+          sidebarCollapsed ? "w-[74px]" : "w-64"
+        }`}
+      >
+        {sidebarContent(false)}
       </aside>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar with Dark/Light Toggle */}
-        <header className="h-16 px-8 border-b border-slate-200 dark:border-white/10 bg-white/80 dark:bg-orbit-surface/80 backdrop-blur flex items-center justify-between sticky top-0 z-20">
-          <div className="flex items-center gap-3">
-            <h1 className="text-base font-bold">
-              {navItems.find((n) => n.key === tab)?.label}
-            </h1>
-            {activeWs && (
-              <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                {activeWs.industry} · {activeWs.environment}
-              </span>
-            )}
+        {/* Sticky Responsive Topbar */}
+        <header className="h-16 px-4 sm:px-8 border-b border-slate-200 dark:border-white/10 bg-white/90 dark:bg-orbit-surface/90 backdrop-blur flex items-center justify-between gap-3 sticky top-0 z-20">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open menu"
+              className="p-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 md:hidden"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((c) => !c)}
+              aria-label="Toggle sidebar"
+              title="Toggle sidebar"
+              className="hidden md:inline-flex p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition"
+            >
+              <PanelLeft className="w-4 h-4" />
+            </button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
+                  {navItems.find((n) => n.key === tab)?.label}
+                </h1>
+                {activeWs && (
+                  <span className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    {activeWs.name} · {activeWs.industry}
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {activeWs && (
               <button
                 type="button"
                 onClick={() => void loadWorkspaceDetails(activeWs.id)}
                 title="Refresh workspace data"
-                className="p-2 rounded-full border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition"
+                className="p-2 rounded-full border border-slate-300 dark:border-white/15 bg-white dark:bg-white/10 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/15 transition"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
               </button>
@@ -1146,85 +1241,92 @@ export default function App() {
           </div>
         </header>
 
-        <main className="flex-1 p-8 overflow-y-auto">
+        <main className="flex-1 p-4 sm:p-8 overflow-x-hidden">
           {tab === "dashboard" && (
-            <div className="max-w-5xl space-y-6">
+            <div className="max-w-6xl space-y-6">
+              <OnboardingChecklist
+                hasWorkspace={Boolean(activeWs)}
+                enabledModulesCount={enabledCount}
+                activeTokensCount={activeTokensCount}
+                totalCallsCount={callsUsed}
+                onNavigate={(next) => navigateTab(next)}
+              />
+
               {activeWs && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="bg-white dark:bg-orbit-surface border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm hover:border-orbit-primary/40 transition">
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      Current Plan
+                  <div className="bg-white dark:bg-orbit-surface border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm hover:border-orbit-primary/50 transition">
+                    <div className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                      Monthly MCP Quota
                     </div>
-                    <div className="text-xl font-bold mt-1.5 uppercase">
-                      {subscription?.plan || "beta_free"}
+                    <div className="text-xl font-extrabold text-slate-900 dark:text-white mt-1.5">
+                      {callsUsed} / {callLimit}
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-1">
-                      {subscription?.monthly_call_limit || 1000} calls / month
+                    <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-white/10 mt-2.5 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-orbit-primary to-orbit-cyan"
+                        style={{ width: `${quotaPct}%` }}
+                      />
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-1.5 uppercase">
+                      Plan: {subscription?.plan || "beta_free"}
                     </div>
                   </div>
 
-                  <div className="bg-white dark:bg-orbit-surface border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm hover:border-orbit-primary/40 transition">
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      Enabled Modules
+                  <div className="bg-white dark:bg-orbit-surface border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm hover:border-orbit-primary/50 transition">
+                    <div className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                      Enabled ERP Modules
                     </div>
-                    <div className="text-xl font-bold text-orbit-primary dark:text-orbit-cyan mt-1.5">
+                    <div className="text-xl font-extrabold text-orbit-primary dark:text-orbit-cyan mt-1.5">
                       {enabledCount} / 11
                     </div>
                     <button
                       type="button"
-                      onClick={() => setTab("modules")}
-                      className="text-[11px] text-orbit-primary dark:text-orbit-glow hover:underline mt-1"
+                      onClick={() => navigateTab("modules")}
+                      className="text-xs font-semibold text-orbit-primary dark:text-orbit-glow hover:underline mt-2"
                     >
                       Configure modules →
                     </button>
                   </div>
 
-                  <div className="bg-white dark:bg-orbit-surface border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm hover:border-orbit-primary/40 transition">
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  <div className="bg-white dark:bg-orbit-surface border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm hover:border-orbit-primary/50 transition">
+                    <div className="text-xs font-semibold text-slate-600 dark:text-slate-400">
                       Active MCP Tokens
                     </div>
-                    <div className="text-xl font-bold mt-1.5">
+                    <div className="text-xl font-extrabold text-slate-900 dark:text-white mt-1.5">
                       {activeTokensCount} / {subscription?.max_tokens || 3}
                     </div>
                     <button
                       type="button"
-                      onClick={() => setTab("tokens")}
-                      className="text-[11px] text-orbit-primary dark:text-orbit-glow hover:underline mt-1"
+                      onClick={() => navigateTab("tokens")}
+                      className="text-xs font-semibold text-orbit-primary dark:text-orbit-glow hover:underline mt-2"
                     >
                       Manage credentials →
                     </button>
                   </div>
 
-                  <div className="bg-white dark:bg-orbit-surface border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm hover:border-orbit-primary/40 transition">
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      Dedicated ERP Site
+                  <div className="bg-white dark:bg-orbit-surface border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm hover:border-orbit-primary/50 transition">
+                    <div className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                      Gateway Performance
                     </div>
-                    <div
-                      className="text-xs font-mono text-orbit-primary dark:text-orbit-cyan mt-2 truncate"
-                      title={activeWs.frappe_site_name}
-                    >
-                      {activeWs.frappe_site_name}
+                    <div className="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1.5">
+                      {successRate}% OK
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => copyText("site", activeWs.frappe_site_name)}
-                      className="text-[11px] text-slate-400 hover:text-orbit-primary mt-1.5 inline-flex items-center gap-1"
-                    >
-                      <Copy className="w-3 h-3" /> Copy hostname
-                    </button>
+                    <div className="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-1.5 truncate">
+                      Avg latency: {avgLatency} ms · 27 tools live
+                    </div>
                   </div>
                 </div>
               )}
 
               <form
                 onSubmit={(e) => void createWorkspace(e)}
-                className="bg-white dark:bg-orbit-surface border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm"
+                className="bg-white dark:bg-orbit-surface border border-slate-200 dark:border-white/10 rounded-2xl p-5 sm:p-6 shadow-sm"
               >
-                <h3 className="text-base font-bold mb-1 flex items-center gap-2">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1 flex items-center gap-2">
                   <Plus className="w-4 h-4 text-orbit-primary dark:text-orbit-cyan" /> Create New
                   Sandbox Workspace
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+                <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">
                   Pick your industry to auto-configure recommended ERP modules and a Free Beta
                   subscription (1,000 calls/mo).
                 </p>
@@ -1235,12 +1337,12 @@ export default function App() {
                     placeholder="Business / Workspace Name"
                     value={wsName}
                     onChange={(e) => setWsName(e.target.value)}
-                    className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-orbit-canvas border border-slate-200 dark:border-white/10 text-sm focus:outline-none focus:ring-2 focus:ring-orbit-primary/40"
+                    className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-orbit-canvas border border-slate-300 dark:border-white/15 text-sm text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orbit-primary/40"
                   />
                   <select
                     value={wsIndustry}
                     onChange={(e) => setWsIndustry(e.target.value)}
-                    className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-orbit-canvas border border-slate-200 dark:border-white/10 text-sm focus:outline-none focus:ring-2 focus:ring-orbit-primary/40"
+                    className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-orbit-canvas border border-slate-300 dark:border-white/15 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orbit-primary/40"
                   >
                     {Object.keys(INDUSTRY_PRESETS).map((ind) => (
                       <option key={ind} value={ind}>
@@ -1263,12 +1365,12 @@ export default function App() {
           {tab === "modules" && (
             <div className="max-w-5xl space-y-5">
               {!activeWs && (
-                <div className="p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <div className="text-sm font-bold text-amber-900 dark:text-amber-200">
+                    <div className="text-sm font-bold text-amber-950 dark:text-amber-200">
                       Create a workspace first to unlock ERP module toggles
                     </div>
-                    <div className="text-xs text-amber-800 dark:text-amber-300/90 mt-0.5">
+                    <div className="text-xs text-amber-900 dark:text-amber-300 mt-0.5">
                       Each workspace has its own isolated ERP modules and MCP tokens.
                     </div>
                   </div>
@@ -1276,15 +1378,17 @@ export default function App() {
                     <button
                       type="button"
                       disabled={wsBusy}
-                      onClick={() => void createWorkspaceWithValues("My OrbitNext Sandbox", "Automotive")}
+                      onClick={() =>
+                        void createWorkspaceWithValues("My OrbitNext Sandbox", "Automotive")
+                      }
                       className="px-4 py-2 rounded-xl bg-orbit-primary hover:bg-blue-700 text-white text-xs font-semibold transition"
                     >
                       {wsBusy ? "Creating..." : "Quick-Create Sandbox"}
                     </button>
                     <button
                       type="button"
-                      onClick={() => setTab("dashboard")}
-                      className="px-3.5 py-2 rounded-xl border border-amber-300 dark:border-amber-500/40 text-amber-900 dark:text-amber-200 text-xs font-semibold hover:bg-amber-100 dark:hover:bg-amber-500/10 transition"
+                      onClick={() => navigateTab("dashboard")}
+                      className="px-3.5 py-2 rounded-xl border border-amber-400 dark:border-amber-500/40 text-amber-950 dark:text-amber-200 text-xs font-semibold hover:bg-amber-100 dark:hover:bg-amber-500/10 transition"
                     >
                       Go to Dashboard
                     </button>
@@ -1294,20 +1398,20 @@ export default function App() {
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="relative flex-1 max-w-sm">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     placeholder="Filter ERP modules..."
                     value={moduleSearch}
                     onChange={(e) => setModuleSearch(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-white dark:bg-orbit-surface border border-slate-200 dark:border-white/10 text-sm focus:outline-none focus:ring-2 focus:ring-orbit-primary/40"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-white dark:bg-orbit-surface border border-slate-300 dark:border-white/15 text-sm text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orbit-primary/40"
                   />
                 </div>
                 {activeWs && (
                   <button
                     type="button"
                     onClick={() => void applyIndustryPreset()}
-                    className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-white/10 bg-white dark:bg-orbit-surface hover:bg-slate-100 dark:hover:bg-white/5 transition"
+                    className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-white/15 bg-white dark:bg-orbit-surface text-slate-800 dark:text-white hover:bg-slate-50 dark:hover:bg-white/5 transition"
                   >
                     Reset to {activeWs.industry} Preset
                   </button>
@@ -1323,13 +1427,15 @@ export default function App() {
                       key={m.key}
                       className={`p-5 rounded-2xl border transition-all flex items-center justify-between gap-4 ${
                         enabled
-                          ? "bg-blue-50/60 dark:bg-orbit-elevated border-orbit-primary/40 shadow-sm"
+                          ? "bg-blue-50/70 dark:bg-orbit-elevated border-orbit-primary/50 shadow-sm"
                           : "bg-white dark:bg-orbit-surface border-slate-200 dark:border-white/10"
                       }`}
                     >
                       <div>
-                        <div className="font-semibold text-sm">{m.label}</div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        <div className="font-bold text-sm text-slate-900 dark:text-white">
+                          {m.label}
+                        </div>
+                        <div className="text-xs text-slate-600 dark:text-slate-400 mt-1">
                           {m.description}
                         </div>
                       </div>
@@ -1359,19 +1465,21 @@ export default function App() {
           {tab === "tokens" && (
             <div className="max-w-5xl space-y-6">
               {!activeWs && (
-                <div className="p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <div className="text-sm font-bold text-amber-900 dark:text-amber-200">
+                    <div className="text-sm font-bold text-amber-950 dark:text-amber-200">
                       Create a workspace first to generate MCP tokens
                     </div>
-                    <div className="text-xs text-amber-800 dark:text-amber-300/90 mt-0.5">
+                    <div className="text-xs text-amber-900 dark:text-amber-300 mt-0.5">
                       MCP tokens are scoped to a specific workspace and its enabled ERP modules.
                     </div>
                   </div>
                   <button
                     type="button"
                     disabled={wsBusy}
-                    onClick={() => void createWorkspaceWithValues("My OrbitNext Sandbox", "Automotive")}
+                    onClick={() =>
+                      void createWorkspaceWithValues("My OrbitNext Sandbox", "Automotive")
+                    }
                     className="px-4 py-2 rounded-xl bg-orbit-primary hover:bg-blue-700 text-white text-xs font-semibold shrink-0 transition"
                   >
                     {wsBusy ? "Creating..." : "Quick-Create Sandbox"}
@@ -1380,13 +1488,13 @@ export default function App() {
               )}
 
               {newlyCreatedToken && (
-                <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-500/40 space-y-2">
-                  <div className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-500/40 space-y-2.5">
+                  <div className="text-xs font-bold text-emerald-900 dark:text-emerald-300">
                     Copy your new MCP token now — it will never be shown again (stored SHA-256
                     hashed):
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <code className="flex-1 p-2.5 rounded-xl bg-white dark:bg-black/40 border border-emerald-200 dark:border-white/10 text-xs text-emerald-800 dark:text-emerald-200 break-all">
+                    <code className="flex-1 p-2.5 rounded-xl bg-white dark:bg-black/40 border border-emerald-300 dark:border-white/10 text-xs text-emerald-900 dark:text-emerald-200 break-all">
                       {newlyCreatedToken}
                     </code>
                     <button
@@ -1403,10 +1511,14 @@ export default function App() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        setPgToken(newlyCreatedToken);
-                        setTab("playground");
-                      }}
+                      onClick={() => navigateTab("connections")}
+                      className="px-3.5 py-2 rounded-xl bg-orbit-primary hover:bg-blue-700 text-white text-xs font-semibold transition"
+                    >
+                      Connect AI Agent →
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigateTab("playground")}
                       className="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold transition"
                     >
                       Test in Playground →
@@ -1419,14 +1531,14 @@ export default function App() {
                 onSubmit={(e) => void mintToken(e)}
                 className="bg-white dark:bg-orbit-surface border border-slate-200 dark:border-white/10 rounded-2xl p-5 space-y-4 shadow-sm"
               >
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                   <input
                     type="text"
                     required
                     placeholder="Token Label (e.g. Claude Desktop)"
                     value={tokLabel}
                     onChange={(e) => setTokLabel(e.target.value)}
-                    className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-orbit-canvas border border-slate-200 dark:border-white/10 text-sm focus:outline-none focus:ring-2 focus:ring-orbit-primary/40"
+                    className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-orbit-canvas border border-slate-300 dark:border-white/15 text-sm text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orbit-primary/40"
                   />
                   <input
                     type="email"
@@ -1434,19 +1546,29 @@ export default function App() {
                     placeholder="Mapped ERP User Email"
                     value={tokErpUser}
                     onChange={(e) => setTokErpUser(e.target.value)}
-                    className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-orbit-canvas border border-slate-200 dark:border-white/10 text-sm focus:outline-none focus:ring-2 focus:ring-orbit-primary/40"
+                    className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-orbit-canvas border border-slate-300 dark:border-white/15 text-sm text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orbit-primary/40"
                   />
+                  <select
+                    value={tokExpiryDays}
+                    onChange={(e) => setTokExpiryDays(Number(e.target.value))}
+                    className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-orbit-canvas border border-slate-300 dark:border-white/15 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orbit-primary/40"
+                  >
+                    <option value={30}>Expires in 30 days</option>
+                    <option value={90}>Expires in 90 days</option>
+                    <option value={365}>Expires in 1 year</option>
+                    <option value={0}>No expiration</option>
+                  </select>
                   <button
                     type="submit"
                     disabled={!activeWs}
                     className="py-2.5 px-4 rounded-xl bg-orbit-primary hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition active:scale-[0.99] disabled:opacity-50"
                   >
-                    Generate Scoped MCP Token
+                    Generate Token
                   </button>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="text-slate-500 dark:text-slate-400 font-medium mr-1">
-                    Scopes:
+                  <span className="text-slate-700 dark:text-slate-300 font-semibold mr-1">
+                    Allowed Scopes:
                   </span>
                   {["read", "draft", "customize"].map((sc) => {
                     const active = tokScopes.includes(sc);
@@ -1461,8 +1583,8 @@ export default function App() {
                         }
                         className={`px-3 py-1 rounded-full font-semibold border transition ${
                           active
-                            ? "bg-blue-50 dark:bg-orbit-primary/20 border-orbit-primary/50 text-orbit-primary dark:text-orbit-glow"
-                            : "bg-slate-100 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400"
+                            ? "bg-blue-100 dark:bg-orbit-primary/25 border-orbit-primary text-blue-900 dark:text-orbit-glow"
+                            : "bg-slate-100 dark:bg-white/5 border-slate-300 dark:border-white/10 text-slate-700 dark:text-slate-400"
                         }`}
                       >
                         {sc}
@@ -1472,50 +1594,73 @@ export default function App() {
                 </div>
               </form>
 
-              <div className="bg-white dark:bg-orbit-surface border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden shadow-sm">
-                <table className="w-full text-sm text-left">
-                  <thead className="bg-slate-50 dark:bg-white/5 text-xs uppercase text-slate-500 dark:text-slate-400">
+              <div className="bg-white dark:bg-orbit-surface border border-slate-200 dark:border-white/10 rounded-2xl overflow-x-auto shadow-sm">
+                <table className="w-full text-sm text-left min-w-[600px]">
+                  <thead className="bg-slate-50 dark:bg-white/5 text-xs uppercase text-slate-600 dark:text-slate-400">
                     <tr>
                       <th className="px-4 py-3">Label</th>
                       <th className="px-4 py-3">Prefix</th>
                       <th className="px-4 py-3">Scopes</th>
                       <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">Action</th>
+                      <th className="px-4 py-3">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-white/5">
                     {tokens.map((t) => (
                       <tr key={t.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
-                        <td className="px-4 py-3 font-medium">{t.label}</td>
+                        <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
+                          {t.label}
+                        </td>
                         <td className="px-4 py-3 font-mono text-xs text-orbit-primary dark:text-orbit-cyan">
                           {t.token_prefix}...
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
+                        <td className="px-4 py-3 text-xs text-slate-700 dark:text-slate-300">
                           {t.allowed_scopes.join(", ")}
                         </td>
-                        <td className="px-4 py-3 text-xs font-semibold">
+                        <td className="px-4 py-3 text-xs font-bold">
                           {t.revoked_at ? (
-                            <span className="text-rose-500">Revoked</span>
+                            <span className="text-rose-600 dark:text-rose-400">Revoked</span>
                           ) : (
-                            <span className="text-emerald-600 dark:text-emerald-400">Active</span>
+                            <span className="text-emerald-700 dark:text-emerald-400">Active</span>
                           )}
                         </td>
                         <td className="px-4 py-3">
-                          {!t.revoked_at && (
+                          <div className="flex items-center gap-3">
+                            {!t.revoked_at && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => void rotateToken(t)}
+                                  className="text-xs text-orbit-primary dark:text-orbit-glow hover:underline flex items-center gap-1 font-semibold"
+                                >
+                                  <RotateCw className="w-3.5 h-3.5" /> Rotate
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void revokeToken(t.id)}
+                                  className="text-xs text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1 font-semibold"
+                                >
+                                  Revoke
+                                </button>
+                              </>
+                            )}
                             <button
                               type="button"
-                              onClick={() => void revokeToken(t.id)}
-                              className="text-xs text-rose-500 hover:text-rose-600 flex items-center gap-1 font-medium"
+                              onClick={() => void deleteToken(t.id)}
+                              className="text-xs text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 font-semibold"
                             >
-                              <Trash2 className="w-3.5 h-3.5" /> Revoke
+                              <Trash2 className="w-3.5 h-3.5" /> Remove
                             </button>
-                          )}
+                          </div>
                         </td>
                       </tr>
                     ))}
                     {tokens.length === 0 && (
                       <tr>
-                        <td colSpan={5} className="px-4 py-8 text-center text-xs text-slate-400">
+                        <td
+                          colSpan={5}
+                          className="px-4 py-8 text-center text-xs text-slate-600 dark:text-slate-400"
+                        >
                           No MCP tokens created yet. Generate one above to connect your AI agent.
                         </td>
                       </tr>
@@ -1527,140 +1672,39 @@ export default function App() {
           )}
 
           {tab === "connections" && (
-            <div className="max-w-4xl space-y-5">
-              <div className="bg-white dark:bg-orbit-surface border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Streamable HTTP MCP Endpoint
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => copyText("endpoint", MCP_ENDPOINT)}
-                    className="text-xs text-orbit-primary dark:text-orbit-cyan font-medium inline-flex items-center gap-1"
-                  >
-                    {copiedId === "endpoint" ? (
-                      <Check className="w-3.5 h-3.5" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                    Copy URL
-                  </button>
-                </div>
-                <pre className="p-3 rounded-xl bg-slate-100 dark:bg-orbit-canvas text-orbit-primary dark:text-orbit-cyan text-xs overflow-x-auto">
-                  {MCP_ENDPOINT}
-                </pre>
-              </div>
+            <ConnectionsGuide
+              endpoint={MCP_ENDPOINT}
+              sessionToken={newlyCreatedToken || pgToken}
+              copiedId={copiedId}
+              onCopy={copyText}
+              onOpenPrompts={() => navigateTab("prompts")}
+            />
+          )}
 
-              <div className="bg-white dark:bg-orbit-surface border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-orbit-canvas">
-                    {(["cursor", "claude", "vscode", "http"] as const).map((key) => (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => setClientTab(key)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition ${
-                          clientTab === key
-                            ? "bg-white dark:bg-orbit-elevated text-slate-900 dark:text-white shadow-sm"
-                            : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                        }`}
-                      >
-                        {key}
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => copyText("client-cfg", clientConfigs[clientTab].code)}
-                    className="px-3 py-1.5 rounded-lg bg-orbit-primary text-white text-xs font-semibold inline-flex items-center gap-1.5"
-                  >
-                    {copiedId === "client-cfg" ? (
-                      <Check className="w-3.5 h-3.5" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                    Copy Config
-                  </button>
-                </div>
-
-                <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  {clientConfigs[clientTab].title}
-                </div>
-                <pre className="p-4 rounded-xl bg-slate-900 dark:bg-orbit-canvas text-slate-100 text-xs overflow-x-auto">
-                  {clientConfigs[clientTab].code}
-                </pre>
-              </div>
-            </div>
+          {tab === "prompts" && (
+            <PromptLibrary
+              defaultIndustry={activeWs?.industry}
+              copiedId={copiedId}
+              onCopy={copyText}
+              onTryInPlayground={handleTryPromptInPlayground}
+            />
           )}
 
           {tab === "playground" && (
-            <div className="max-w-4xl space-y-4">
-              <div className="flex flex-wrap gap-2">
-                {PLAYGROUND_PRESETS.map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => {
-                      setPgMethod(preset.method);
-                      setPgParams(preset.params);
-                    }}
-                    className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-orbit-surface border border-slate-200 dark:border-white/10 hover:border-orbit-primary/50 text-slate-700 dark:text-slate-200 transition"
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="bg-white dark:bg-orbit-surface border border-slate-200 dark:border-white/10 rounded-2xl p-5 space-y-3 shadow-sm">
-                <input
-                  type="password"
-                  placeholder="Paste MCP Token (orb_sbx_... or Frappe 'token key:secret')"
-                  value={pgToken}
-                  onChange={(e) => setPgToken(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-orbit-canvas border border-slate-200 dark:border-white/10 text-sm focus:outline-none focus:ring-2 focus:ring-orbit-primary/40"
-                />
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <select
-                    value={pgMethod}
-                    onChange={(e) => setPgMethod(e.target.value)}
-                    className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-orbit-canvas border border-slate-200 dark:border-white/10 text-sm"
-                  >
-                    <option value="tools/list">tools/list</option>
-                    <option value="tools/call">tools/call</option>
-                  </select>
-                  <input
-                    type="text"
-                    value={pgParams}
-                    onChange={(e) => setPgParams(e.target.value)}
-                    placeholder='{"name":"get_company_kpis","arguments":{}}'
-                    className="md:col-span-2 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-orbit-canvas border border-slate-200 dark:border-white/10 text-sm font-mono"
-                  />
-                </div>
-                <button
-                  type="button"
-                  disabled={pgRunning}
-                  onClick={() => void runPlayground()}
-                  className="py-2.5 px-5 rounded-xl bg-orbit-primary hover:bg-blue-700 text-white text-sm font-semibold inline-flex items-center gap-2 transition active:scale-[0.99] disabled:opacity-60"
-                >
-                  {pgRunning ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Play className="w-4 h-4" />
-                  )}
-                  {pgRunning ? "Executing..." : "Run MCP Request"}
-                </button>
-                {pgOutput && (
-                  <pre className="p-4 rounded-xl bg-slate-900 dark:bg-orbit-canvas border border-slate-200 dark:border-white/10 text-xs text-emerald-300 overflow-x-auto max-h-96">
-                    {pgOutput}
-                  </pre>
-                )}
-              </div>
-            </div>
+            <PlaygroundStudio
+              token={pgToken}
+              onTokenChange={setPgToken}
+              selectedToolName={pgToolName}
+              selectedToolArgs={pgToolArgs}
+              incomingPrompt={pgPromptHandoff}
+              copiedId={copiedId}
+              onCopy={copyText}
+            />
           )}
 
           {tab === "billing" && (
             <div className="max-w-5xl space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {PLANS.map((plan) => {
                   const isCurrent = (subscription?.plan || "beta_free") === plan.id;
                   return (
@@ -1668,19 +1712,21 @@ export default function App() {
                       key={plan.id}
                       className={`p-5 rounded-2xl border flex flex-col justify-between transition ${
                         isCurrent
-                          ? "bg-blue-50/70 dark:bg-orbit-elevated border-orbit-primary shadow-sm"
+                          ? "bg-blue-50/80 dark:bg-orbit-elevated border-orbit-primary shadow-sm"
                           : "bg-white dark:bg-orbit-surface border-slate-200 dark:border-white/10"
                       }`}
                     >
                       <div>
-                        <div className="text-sm font-bold">{plan.name}</div>
+                        <div className="text-sm font-bold text-slate-900 dark:text-white">
+                          {plan.name}
+                        </div>
                         <div className="text-2xl font-extrabold text-orbit-primary dark:text-orbit-cyan mt-1">
                           {plan.price}
                         </div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        <div className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1">
                           {plan.calls} · {plan.tokens}
                         </div>
-                        <ul className="mt-4 space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                        <ul className="mt-4 space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
                           {plan.features.map((f) => (
                             <li key={f}>• {f}</li>
                           ))}
@@ -1692,7 +1738,7 @@ export default function App() {
                         onClick={() => void startStripeCheckout(plan.id)}
                         className={`mt-5 w-full py-2 rounded-xl text-xs font-semibold transition ${
                           isCurrent
-                            ? "bg-slate-200 dark:bg-white/10 text-slate-500 dark:text-slate-400 cursor-default"
+                            ? "bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300 cursor-default"
                             : "bg-orbit-primary hover:bg-blue-700 text-white"
                         }`}
                       >
@@ -1703,13 +1749,13 @@ export default function App() {
                 })}
               </div>
 
-              <div className="bg-white dark:bg-orbit-surface border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden shadow-sm">
-                <div className="px-4 py-3 border-b border-slate-200 dark:border-white/10 flex items-center gap-2 text-sm font-semibold">
-                  <Activity className="w-4 h-4 text-orbit-primary dark:text-orbit-cyan" /> Recent MCP
-                  Tool Activity
+              <div className="bg-white dark:bg-orbit-surface border border-slate-200 dark:border-white/10 rounded-2xl overflow-x-auto shadow-sm">
+                <div className="px-4 py-3 border-b border-slate-200 dark:border-white/10 flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                  <Activity className="w-4 h-4 text-orbit-primary dark:text-orbit-cyan" /> Recent
+                  MCP Tool Activity
                 </div>
-                <table className="w-full text-xs text-left">
-                  <thead className="bg-slate-50 dark:bg-white/5 uppercase text-slate-500 dark:text-slate-400">
+                <table className="w-full text-xs text-left min-w-[540px]">
+                  <thead className="bg-slate-50 dark:bg-white/5 uppercase text-slate-600 dark:text-slate-400">
                     <tr>
                       <th className="px-4 py-2.5">Tool</th>
                       <th className="px-4 py-2.5">Module</th>
@@ -1721,30 +1767,37 @@ export default function App() {
                   <tbody className="divide-y divide-slate-200 dark:divide-white/5">
                     {logs.map((l) => (
                       <tr key={l.id}>
-                        <td className="px-4 py-2.5 font-mono">{l.tool_name}</td>
-                        <td className="px-4 py-2.5 text-slate-600 dark:text-slate-300">
+                        <td className="px-4 py-2.5 font-mono font-semibold text-slate-900 dark:text-white">
+                          {l.tool_name}
+                        </td>
+                        <td className="px-4 py-2.5 text-slate-700 dark:text-slate-300">
                           {l.module_key || "-"}
                         </td>
-                        <td className="px-4 py-2.5 text-slate-600 dark:text-slate-300">
+                        <td className="px-4 py-2.5 text-slate-700 dark:text-slate-300">
                           {l.scope}
                         </td>
-                        <td className="px-4 py-2.5 font-semibold">
+                        <td className="px-4 py-2.5 font-bold">
                           <span
                             className={
                               l.status === "success"
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : "text-rose-500"
+                                ? "text-emerald-700 dark:text-emerald-400"
+                                : "text-rose-600 dark:text-rose-400"
                             }
                           >
                             {l.status}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 text-slate-500">{l.latency_ms} ms</td>
+                        <td className="px-4 py-2.5 text-slate-600 dark:text-slate-400">
+                          {l.latency_ms} ms
+                        </td>
                       </tr>
                     ))}
                     {logs.length === 0 && (
                       <tr>
-                        <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
+                        <td
+                          colSpan={5}
+                          className="px-4 py-8 text-center text-slate-600 dark:text-slate-400"
+                        >
                           No MCP tool calls recorded yet.
                         </td>
                       </tr>
@@ -1756,6 +1809,8 @@ export default function App() {
           )}
         </main>
       </div>
+
+      <ScrollToTop />
     </div>
   );
 }

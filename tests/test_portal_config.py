@@ -43,3 +43,49 @@ def test_erp_navbar_and_boot_expose_mcp_portal_link():
     assert "orbitnext_mcp_portal" in boot_src
     assert "injectMcpPortalLink" in js_src
     assert "orbit-mcp-portal-link" in js_src
+
+
+def test_mcp_server_registers_native_prompt_templates():
+    server_src = (REPO_ROOT / "mcp_server" / "server.py").read_text(encoding="utf-8")
+    assert server_src.count("@mcp.prompt()") >= 8
+    for prompt_name in (
+        "executive_business_dashboard",
+        "inventory_reorder_analysis",
+        "automotive_service_workflow",
+        "purchase_order_approval_workflow",
+    ):
+        assert f"def {prompt_name}" in server_src
+
+
+def test_portal_has_prompt_library_connections_guide_and_scroll_to_top():
+    required_files = [
+        REPO_ROOT / "portal" / "src" / "lib" / "prompts.ts",
+        REPO_ROOT / "portal" / "src" / "lib" / "platforms.ts",
+        REPO_ROOT / "portal" / "src" / "components" / "OnboardingChecklist.tsx",
+        REPO_ROOT / "portal" / "src" / "components" / "PromptLibrary.tsx",
+        REPO_ROOT / "portal" / "src" / "components" / "ConnectionsGuide.tsx",
+        REPO_ROOT / "portal" / "src" / "components" / "PlaygroundStudio.tsx",
+        REPO_ROOT / "portal" / "src" / "components" / "ScrollToTop.tsx",
+    ]
+    for path in required_files:
+        assert path.exists(), f"Missing portal file: {path}"
+
+    index_html = (REPO_ROOT / "portal" / "index.html").read_text(encoding="utf-8")
+    assert 'class="dark"' in index_html
+
+
+def test_chat_agent_exposes_free_llms_and_fallback_router():
+    import sys
+
+    sys.path.insert(0, str(REPO_ROOT / "mcp_server"))
+    import chat_agent
+
+    models = chat_agent.list_available_models()
+    ids = {m["id"] for m in models}
+    assert "gemini-3.5-flash-lite" in ids
+    assert "openai/gpt-oss-120b" in ids
+    assert "qwen/qwen3.8-27b" in ids
+    assert "nvidia/nemotron-3.5-lightning:free" in ids
+    assert "orbitnext-router" in ids
+    router = next(m for m in models if m["id"] == "orbitnext-router")
+    assert router["configured"] is True

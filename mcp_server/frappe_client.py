@@ -22,17 +22,23 @@ async def call_frappe_method(
 ) -> dict:
     """Invoke a whitelisted Frappe method on backend:8000 for the target workspace site."""
     url = f"{MCPConfig.BACKEND_URL}/api/method/{method}"
-    headers = {
-        "Authorization": auth_header,
-        "Host": site_name or MCPConfig.SITE_NAME,
-        "Accept": "application/json",
-    }
+    target_site = site_name or MCPConfig.SITE_NAME
 
-    async with httpx.AsyncClient(timeout=MCPConfig.REQUEST_TIMEOUT_SEC) as client:
-        if http_method.upper() == "GET":
-            resp = await client.get(url, headers=headers, params=params or {})
-        else:
-            resp = await client.post(url, headers=headers, json=params or {})
+    async def _send(host: str) -> httpx.Response:
+        headers = {
+            "Authorization": auth_header,
+            "Host": host,
+            "Accept": "application/json",
+        }
+        async with httpx.AsyncClient(timeout=MCPConfig.REQUEST_TIMEOUT_SEC) as client:
+            if http_method.upper() == "GET":
+                return await client.get(url, headers=headers, params=params or {})
+            return await client.post(url, headers=headers, json=params or {})
+
+    resp = await _send(target_site)
+    # If a sandbox workspace site has not been provisioned yet, fall back to the default ERP site.
+    if resp.status_code == 404 and target_site != MCPConfig.SITE_NAME:
+        resp = await _send(MCPConfig.SITE_NAME)
 
     if resp.status_code == 401:
         raise FrappeAPIError(

@@ -6,10 +6,11 @@
 import time
 
 from auth import verify_and_meter
+from chat_agent import list_available_models, run_playground_chat
 from config import MCPConfig
 from fastmcp import FastMCP
 from fastmcp.server.dependencies import get_http_headers
-from frappe_client import call_frappe_method
+from frappe_client import FrappeAPIError, call_frappe_method
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from supabase_client import record_usage_log
@@ -43,9 +44,18 @@ async def _invoke(
     try:
         entitlement = await verify_and_meter(auth_header, scope=scope, module_key=module_key)
         clean_params = {k: v for k, v in (params or {}).items() if v is not None}
+        frappe_auth = auth_header or ""
+        if entitlement.get("source") == "supabase":
+            if not MCPConfig.FRAPPE_SERVICE_AUTH:
+                raise FrappeAPIError(
+                    "OrbitNext Portal token verified, but FRAPPE_SERVICE_AUTH is not configured "
+                    "on the MCP server. Add FRAPPE_SERVICE_AUTH='token <API_KEY>:<API_SECRET>' "
+                    "to .env (or test directly with 'token <API_KEY>:<API_SECRET>')."
+                )
+            frappe_auth = MCPConfig.FRAPPE_SERVICE_AUTH
         result = await call_frappe_method(
             method,
-            auth_header=auth_header or "",
+            auth_header=frappe_auth,
             params=clean_params,
             site_name=entitlement.get("site_name"),
         )
@@ -96,6 +106,36 @@ async def oauth_protected_resource(_request: Request) -> JSONResponse:
             "bearer_methods_supported": ["header"],
         }
     )
+
+
+@mcp.custom_route("/mcp/models", methods=["GET"])
+async def playground_models(_request: Request) -> JSONResponse:
+    return JSONResponse({"models": list_available_models()})
+
+
+@mcp.custom_route("/mcp/chat", methods=["POST"])
+async def playground_chat(request: Request) -> JSONResponse:
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"error": "Invalid JSON body."}, status_code=400)
+
+    auth_header = request.headers.get("authorization") or request.headers.get("Authorization")
+    model_id = str(body.get("model") or "gemini-3.5-flash-lite")
+    messages = body.get("messages") or []
+    attachment = body.get("attachment")
+    try:
+        result = await run_playground_chat(
+            model_id=model_id,
+            messages=messages,
+            auth_header=auth_header,
+            attachment=attachment,
+        )
+        return JSONResponse(result)
+    except FrappeAPIError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    except Exception as exc:
+        return JSONResponse({"error": f"Chat execution failed: {exc}"}, status_code=500)
 
 
 # --- Read-Only Tools (Starter, Pro, Enterprise, Beta) ---
@@ -607,6 +647,86 @@ async def create_task(
             "exp_end_date": exp_end_date,
             "description": description,
         },
+    )
+
+
+# ---------------------------------------------------------------------------
+# Native MCP Prompt Templates (surfaced automatically in Claude/Cursor/Inspector)
+# ---------------------------------------------------------------------------
+
+
+@mcp.prompt()
+def executive_business_dashboard(days: int = 30) -> str:
+    """Generate an executive revenue, receivables, and KPI briefing."""
+    return (
+        f"Show me an executive summary of my business over the last {days} days, "
+        "including revenue, overdue customer invoices, pending approvals, and the "
+        "top 3 things I should focus on this week."
+    )
+
+
+@mcp.prompt()
+def inventory_reorder_analysis(warehouse: str = "") -> str:
+    """Analyze warehouse stock balances and propose supplier reorders."""
+    wh_note = f" in {warehouse}" if warehouse else " across all warehouses"
+    return (
+        f"Check my current inventory{wh_note}, find any products running low or out of "
+        "stock, compare them against open supplier orders, and suggest what we need to reorder."
+    )
+
+
+@mcp.prompt()
+def automotive_service_workflow(doctype: str = "Sales Invoice") -> str:
+    """Safely preview adding automotive service fields and check spare parts."""
+    return (
+        f"I run an automotive service business. Inspect my {doctype} and show me a "
+        "safe preview of adding a Vehicle Plate Number field and a Service Mileage field "
+        "before saving any changes."
+    )
+
+
+@mcp.prompt()
+def manufacturing_production_overview() -> str:
+    """Summarize active manufacturing work orders and raw material readiness."""
+    return (
+        "Give me a quick manufacturing update showing active production work orders, "
+        "raw material stock levels, and any upcoming supplier deliveries."
+    )
+
+
+@mcp.prompt()
+def monthly_financial_performance(days: int = 30) -> str:
+    """Generate a monthly financial performance and overdue aging report."""
+    return (
+        f"Give me a financial performance summary for the last {days} days, including "
+        "total sales, unpaid customer invoices, and which overdue accounts need follow-up first."
+    )
+
+
+@mcp.prompt()
+def customize_sales_invoice_safe(field_label: str = "Delivery Priority") -> str:
+    """Safely inspect Sales Invoice and preview a new custom field."""
+    return (
+        f"Show me a safe preview of adding a new '{field_label}' field to my Sales Invoice "
+        "so I can review how it will look before applying it."
+    )
+
+
+@mcp.prompt()
+def purchase_order_approval_workflow(approver_role: str = "Purchase Manager") -> str:
+    """Safely preview a Purchase Order approval workflow before applying."""
+    return (
+        "Show me a safe preview of setting up a Purchase Order approval workflow "
+        f"so orders require {approver_role} approval before being submitted."
+    )
+
+
+@mcp.prompt()
+def hr_and_projects_briefing(days: int = 7) -> str:
+    """Briefing covering team attendance, pending leave requests, and open projects."""
+    return (
+        f"Give me a weekly team briefing covering attendance over the last {days} days, "
+        "open leave requests waiting for approval, and the status of our active projects."
     )
 
 
