@@ -6,4 +6,4 @@
 fastmcp>=2.0.0
 httpx>=0.28.0
 redis>=5.2.0
-uvicorn>=0.34.0
+uvicorn>=0.56.0
