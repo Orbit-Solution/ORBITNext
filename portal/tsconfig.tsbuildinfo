@@ -1,1 +1,1 @@
-{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/lib/presets.ts","./src/lib/supabase.ts"],"version":"5.9.3"}
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/connectionsguide.tsx","./src/components/onboardingchecklist.tsx","./src/components/playgroundstudio.tsx","./src/components/promptlibrary.tsx","./src/components/scrolltotop.tsx","./src/lib/platforms.ts","./src/lib/presets.ts","./src/lib/prompts.ts","./src/lib/supabase.ts"],"version":"5.9.3"}

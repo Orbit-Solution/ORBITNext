@@ -1,13 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>OrbitNext MCP — Developer Portal</title>
     <script>
       (function () {
-        var saved = localStorage.getItem("orbitnext-theme");
-        if (saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+        var params = new URLSearchParams(window.location.search);
+        var queryTheme = params.get("theme");
+        var saved = queryTheme === "light" || queryTheme === "dark" ? queryTheme : localStorage.getItem("orbitnext-theme");
+        if (saved === "light") {
+          document.documentElement.classList.remove("dark");
+        } else {
           document.documentElement.classList.add("dark");
         }
       })();

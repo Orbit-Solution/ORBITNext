@@ -18,3 +18,7 @@ class MCPConfig:
     REQUEST_TIMEOUT_SEC: float = float(os.getenv("MCP_REQUEST_TIMEOUT_SEC", "25"))
     SUPABASE_URL: str = os.getenv("SUPABASE_URL", "").rstrip("/")
     SUPABASE_SECRET_KEY: str = os.getenv("SUPABASE_SECRET_KEY", "")
+    FRAPPE_SERVICE_AUTH: str = os.getenv("FRAPPE_SERVICE_AUTH", "").strip()
+    GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
+    GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "").strip()
+    OPENROUTER_API_KEY: str = os.getenv("OPENROUTER_API_KEY", "").strip()
